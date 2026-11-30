@@ -4,12 +4,9 @@ const DdGame := preload("res://game/dd_game.gd")
 const DdRoute := preload("res://game/dd_route.gd")
 const DdRouteBase := preload("res://game/dd_route_base.gd")
 
-## The oncoming cars' yield in gs-sim's `GSSimRoad` answers exactly as the script does
-## (godot --headless --path . res://examples/headless_native_traffic.tscn): seeded asks on every
-## road of every mountain (trucks near and far, hints in and out of a road), a live bot run with
-## [member DdRouteBase.traffic_verify] on, and an alternated native/script bench of the traffic
-## step over the trucks that run recorded. With no library the native half is skipped;
-## [code]GS_SIM_REQUIRE_NATIVE=1[/code] (CI) fails instead.
+## The oncoming cars' yield in gs-sim's `GSSimRoad` answers exactly as the script does (what is compared:
+## docs/comment-notes.md). With no library the native half is skipped; [code]GS_SIM_REQUIRE_NATIVE=1[/code] (CI)
+## fails instead. godot --headless --path . res://examples/headless_native_traffic.tscn
 
 const SECTIONS := 4
 const MOUNTAINS: Array[StringName] = [&"range", &"low_country", &"high_country", &"long_haul"]

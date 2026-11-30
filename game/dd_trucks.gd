@@ -30,20 +30,18 @@ static func seat_of(id: StringName) -> Dictionary:
 	return SEATS.get(id, {"at": Vector3(-0.45, 1.5, -1.6), "height": 1.2})
 
 
-## Where the cab camera sits for a truck id, in the truck's own frame: at the seated driver's eye height
-## ([constant CAB_EYE] of the drawn height above the hips), so the view is through the windscreen over the bonnet, not
-## from the roof. It is moved [constant CAB_EYE_IN] of the way to the middle of the cab and [constant CAB_EYE_FORWARD]
-## ahead of the hips, because at the seat itself the Kenney cabs' thick left pillar fills half the view.
+## Where the cab camera sits for a truck id, in the truck's own frame: the seated driver's eye ([constant CAB_EYE]),
+## moved [constant CAB_EYE_IN] toward the middle of the cab and [constant CAB_EYE_FORWARD] ahead of the hips
+## (why: docs/comment-notes.md).
 static func cab_eye(id: StringName) -> Vector3:
 	var seat := seat_of(id)
 	var at: Vector3 = seat["at"]
 	return Vector3(at.x * (1.0 - CAB_EYE_IN), at.y + float(seat["height"]) * CAB_EYE, at.z - CAB_EYE_FORWARD)
 
 
-## The trucks, in the order the garage shows them. The drive is an engine, a gearbox and the air
-## ([DdDrivetrain]): `power_kw` and `torque_nm` through `gears` and `final_drive`, up to
-## `governor_kmh`. `mass` is the truck empty; `capacity_kg` is what a full load adds.
-## `bed_floor` marks an open bed, as a fraction of the body's height: the load is drawn there, a crate per unit.
+## The trucks, in the order the garage shows them. The drive ([DdDrivetrain]): `power_kw` and `torque_nm` through
+## `gears` and `final_drive`, up to `governor_kmh`. `mass` is the truck empty; `capacity_kg` is what a full load adds;
+## `bed_floor` marks an open bed (a fraction of the body's height) where the load is drawn, a crate per unit.
 const DEFAULTS := [
 	{
 		"id": "box_truck", "name": "Box Truck", "model": "models/delivery_truck.glb", "scale": 1.7,

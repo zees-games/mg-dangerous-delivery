@@ -157,10 +157,9 @@ var _car_at := PackedVector3Array()
 ## Per car: the scheduled run it is on, where along the road it is, whether it is on the road.
 var _car_state: Array[Dictionary] = []
 
-## Whether a car's yield ([method _car_blocked]) is asked of gs-sim's `GSSimRoad` when the
-## library has it: the samples written once per build, one call per car a tick instead of a
-## nearest-sample search per truck in script (the whole road for every truck outside the car's
-## window). Off, or with no library (the web): the script, as before.
+## Whether a car's yield ([method _car_blocked]) is asked of gs-sim's `GSSimRoad` when the library has it: one call
+## per car a tick instead of a nearest-sample search per truck in script. Off, or with no library (the web): the
+## script answers.
 static var native_traffic := true
 ## Whether every native ask is asked of the script too: any difference is an error and the
 ## script's answer wins. `headless_native_traffic`'s live half; costly, not for play.
@@ -534,10 +533,9 @@ func step_traffic(tick: int, tick_rate: int, trucks: PackedVector3Array = Packed
 			car.visible = true
 
 
-## Whether a truck stands in the car's lane within [constant TRAFFIC_YIELD] metres ahead of it
-## (down the road, the way it is going).
-## gs-sim's answer when the library has the road module, the script's otherwise; the same to the
-## bit (`headless_native_traffic`).
+## Whether a truck stands in the car's lane within [constant TRAFFIC_YIELD] metres ahead of it (down the road,
+## the way it is going). gs-sim's answer when the library has the road module, the script's otherwise; the same
+## to the bit (`headless_native_traffic`).
 func _car_blocked(spec: Dictionary, d: float, trucks: PackedVector3Array) -> bool:
 	var native: Variant = road_native()
 

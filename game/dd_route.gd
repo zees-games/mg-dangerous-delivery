@@ -117,10 +117,9 @@ func _edge(i: int, side: float, _segment_width: float, bank_deg: float) -> Vecto
 	return points[i] + right_of(yaws[i]) * side * width * 0.5 + Vector3(0.0, rise, 0.0)
 
 
-## A crowned deck's surface across sample [param i], left to right, from [GSRoadProfile]: the
-## two edges, and the crown between them where the strip reaches the centreline. A washout
-## ([param keep_side] -1 keeps the left, 1 the right, 0 both) keeps [constant WASHOUT_KEEP] of
-## the width, and its cut edge stands where the crowned deck stood.
+## A crowned deck's surface across sample [param i], left to right, from [GSRoadProfile]: the two edges and the
+## crown between them. A washout ([param keep_side] -1 keeps the left, 1 the right, 0 both) keeps
+## [constant WASHOUT_KEEP] of the width, its cut edge where the crowned deck stood.
 func _crowned_row(i: int, segment_width: float, bank_slope: float, camber_slope: float, keep_side: float) -> PackedVector3Array:
 	var width := widths[i] if i < widths.size() else segment_width
 	var left_x := -width * 0.5
