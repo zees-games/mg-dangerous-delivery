@@ -409,9 +409,20 @@ func build_routes() -> void:
 	_build_lot()
 	DdLoad.mark("lot")
 	_build_land()
+	if draws:
+		_merge_scenery()
 	_refresh_weather(true)
 	DdLoad.mark("weather")
 	map_laid.emit(mountain_id, map_doc())
+
+
+## Bakes each route's small static scenery (rubble, stones, planks, posts, barriers) into a few chunks per material:
+## the same triangles and materials, a handful of draws instead of hundreds of box nodes.
+func _merge_scenery() -> void:
+	var merger := GSMapStaticMerge.new()
+	for id in route_order:
+		var _chunks := merger.merge(routes[id] as Node3D)
+	DdLoad.mark("scenery merged")
 
 
 ## The documents as a client is sent them, in the garage's order.
