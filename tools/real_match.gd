@@ -28,7 +28,21 @@ func _is_live() -> bool:
 func _arm(_clip: String) -> Node:
 	if not await _live(LIVE_WAIT):
 		return null
+	# The window is the driver's own view: the cab, not the chase camera that stands in for it.
+	client.set("camera_mode", 1)  # CameraMode.CAB (dd_client_state.gd)
 	return _driver().truck as Node
+
+
+## The truck takes the arrow actions (the client reads them next to its own bindings): throttle held, single-frame steering taps (a held sweep ran the truck into the rail).
+func _drive(_me: Node, i: int) -> void:
+	_hold(&"ui_up", true)
+	_hold(&"ui_left", i % 12 == 5)
+	_hold(&"ui_right", i % 12 == 11)
+
+
+func _release_inputs() -> void:
+	for a: StringName in [&"ui_up", &"ui_left", &"ui_right"]:
+		Input.action_release(a)
 
 
 func _armed(me: Node, _clip: String) -> bool:
