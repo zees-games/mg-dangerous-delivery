@@ -1091,12 +1091,6 @@ func _place_walker(where: Transform3D) -> void:
 	_finish_loading()
 
 
-## Somebody's look on foot, the same on every machine: picked from their key by the MD5 roll
-## (never Godot's `hash()`, which this game keeps out of anything two machines must agree on).
-static func look_of(key: StringName) -> GSHumanoidLook:
-	return GSHumanoidLook.stock(int(DdWeather.unit("walker|%s" % key) * 1000000.0))
-
-
 ## One tick on foot: the keys and the mouse into an intent, the walker moved, and the place
 ## reported (offline straight to the world; connected, [member bridge]'s walk report goes with
 ## the next input).
