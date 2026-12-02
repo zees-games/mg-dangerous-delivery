@@ -258,4 +258,4 @@ func _throw_out_driver(key: StringName, at: Vector3, velocity: Vector3) -> void:
 ## Somebody's look on foot, the same on every machine: picked from their key by the MD5 roll
 ## (never Godot's `hash()`, which this game keeps out of anything two machines must agree on).
 static func look_of(key: StringName) -> GSHumanoidLook:
-	return GSHumanoidLook.stock(int(DdWeather.unit("walker|%s" % key) * 1000000.0))
+	return GSHumanoidLook.stock(int(DdWeather.unit("walker|%s" % key) * 1000000.0))  # perf-lint: allow string_build once per person, on spawn
