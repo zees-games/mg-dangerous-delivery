@@ -93,6 +93,24 @@ func _build_effects() -> void:
 		effects = null
 
 
+## The first truck and the first driver seen held a frame 100-220 ms (model loads, the people's clip set, material compiles): the
+## truck models and the local driver's body, clips and material are loaded and drawn under the loading cover instead
+## (gs-game's GSGameScenePrewarm; perf-first-spawn-2).
+func _prewarm_first_spawn(look: GSHumanoidLook) -> void:
+	var paths := PackedStringArray()
+	for def: Dictionary in DdTrucks.DEFAULTS:
+		var path := DdTrucks.model_path(str(def.get("model", "truck.glb")))
+		if not paths.has(path):
+			paths.append(path)
+	var items: Array[Resource] = [GSHumanoidAssets.material_for(look)]
+	var bodies: Array[StringName] = [look.body]
+	paths.append(GSHumanoidAssets.body_path(GSHumanoidAssets.CLIP_BODY))
+	paths.append(GSHumanoidAssets.body_path(look.body))
+	var warming := GSGameScenePrewarm.start(platform, paths, items)
+	if warming != null:
+		var _c := warming.finished.connect(GSHumanoidAssets.prepare_libraries.bind(bodies).unbind(1), CONNECT_ONE_SHOT)
+
+
 func _on_truck_damaged(_key: StringName, event: Dictionary) -> void:
 	if effects == null or not (event.get("at") is Vector3):
 		return
