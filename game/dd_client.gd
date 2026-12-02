@@ -57,7 +57,6 @@ func _ready() -> void:
 	_build_audio()
 	DdLoad.mark("audio")
 	_build_effects()
-	_prewarm_first_spawn(look_of(local_key))
 
 	_build_settings()
 	DdLoad.mark("effects, settings")

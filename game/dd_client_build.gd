@@ -91,24 +91,25 @@ func _build_effects() -> void:
 		remove_child(effects)
 		effects.free()
 		effects = null
+	_prewarm_first_spawn(look_of(local_key))
 
 
 ## The first truck and the first driver seen held a frame 100-220 ms (model loads, the people's clip set, material compiles): the
 ## truck models and the local driver's body, clips and material are loaded and drawn under the loading cover instead
 ## (gs-game's GSGameScenePrewarm; perf-first-spawn-2).
 func _prewarm_first_spawn(look: GSHumanoidLook) -> void:
-	var paths := PackedStringArray()
+	var paths := PackedStringArray()  # perf-lint: allow alloc once at load
 	for def: Dictionary in DdTrucks.DEFAULTS:
-		var path := DdTrucks.model_path(str(def.get("model", "truck.glb")))
+		var path := DdTrucks.model_path(str(def.get("model", "truck.glb")))  # perf-lint: allow string_build once at load
 		if not paths.has(path):
 			paths.append(path)
-	var items: Array[Resource] = [GSHumanoidAssets.material_for(look)]
-	var bodies: Array[StringName] = [look.body]
+	var items: Array[Resource] = [GSHumanoidAssets.material_for(look)]  # perf-lint: allow alloc once at load
+	var bodies: Array[StringName] = [look.body]  # perf-lint: allow alloc once at load
 	paths.append(GSHumanoidAssets.body_path(GSHumanoidAssets.CLIP_BODY))
 	paths.append(GSHumanoidAssets.body_path(look.body))
 	var warming := GSGameScenePrewarm.start(platform, paths, items)
 	if warming != null:
-		var _c := warming.finished.connect(GSHumanoidAssets.prepare_libraries.bind(bodies).unbind(1), CONNECT_ONE_SHOT)
+		var _c := warming.finished.connect(GSHumanoidAssets.prepare_libraries.bind(bodies).unbind(1), CONNECT_ONE_SHOT)  # perf-lint: allow dynamic_call once at load
 
 
 func _on_truck_damaged(_key: StringName, event: Dictionary) -> void:
