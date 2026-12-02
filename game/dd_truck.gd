@@ -13,6 +13,9 @@ const CHANNEL := "delivery.truck"
 ## The model's own forward is +Z and the family's is -Z, so it is turned round once, here.
 const MODEL_TURN := PI
 
+## The slate texel of the windshield pane (the colormap's second glass tint); in the cab view it was an opaque triangle over the road.
+const WINDSHIELD_TINT := Color(0.482, 0.494, 0.58)
+
 var truck_id: StringName = &""
 var def: Dictionary = {}
 
@@ -281,6 +284,7 @@ func _part_node(p: Dictionary, id: StringName, region: AABB) -> Node3D:
 
 		if cut != null:
 			cut.name = "Part_%s" % id
+			_build_glass_split(cut)
 			return cut
 
 	return null
@@ -335,7 +339,7 @@ static func clear_cache() -> void:
 	_clear = null
 
 static func _is_glass(c: Color) -> bool:
-	return c.b >= 0.98 and c.g - c.r >= 0.04 and c.r >= 0.78
+	return (c.b >= 0.98 and c.g - c.r >= 0.04 and c.r >= 0.78) or absf(c.r - WINDSHIELD_TINT.r) + absf(c.g - WINDSHIELD_TINT.g) + absf(c.b - WINDSHIELD_TINT.b) < 0.02
 
 
 func _open_glass(model: Node3D) -> void:
@@ -347,46 +351,53 @@ func _open_glass(model: Node3D) -> void:
 		_glass_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 
 	for child in model.get_children():
-		var inst := child as MeshInstance3D
+		_build_glass_split(child as MeshInstance3D)
 
-		if inst == null or inst.mesh == null or String(child.name).begins_with("wheel") or inst.mesh.get_surface_count() != 1:
-			continue
 
-		var paint := inst.mesh.surface_get_material(0) as BaseMaterial3D
-		var tex := paint.albedo_texture if paint != null else null
-		var img: Image = tex.get_image() if tex != null else null
+## Moves one mesh's glass triangles to the see-through surface (see [method _open_glass]); a mesh already split, or with none, is left alone.
+func _build_glass_split(inst: MeshInstance3D) -> void:
+	if inst == null or inst.mesh == null or String(inst.name).begins_with("wheel") or inst.mesh.get_surface_count() != 1:
+		return
 
-		if img == null:
-			continue
+	var paint := inst.mesh.surface_get_material(0) as BaseMaterial3D
+	var tex := paint.albedo_texture if paint != null else null
+	var img: Image = tex.get_image() if tex != null else null
 
-		if img.is_compressed():
-			img.decompress()
+	if img == null:
+		return
 
-		var arrays := inst.mesh.surface_get_arrays(0)
-		var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
-		var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
-		var keep := PackedInt32Array()
-		var glass := PackedInt32Array()
-		var w := img.get_width() - 1
-		var h := img.get_height() - 1
+	if img.is_compressed():
+		img.decompress()
 
-		for k in range(0, idx.size(), 3):
-			var uv := (uvs[idx[k]] + uvs[idx[k + 1]] + uvs[idx[k + 2]]) / 3.0
-			var c := img.get_pixel(clampi(int(uv.x * w), 0, w), clampi(int(uv.y * h), 0, h))
-			var dest := glass if _is_glass(c) else keep
-			dest.append(idx[k]); dest.append(idx[k + 1]); dest.append(idx[k + 2])
+	var arrays := inst.mesh.surface_get_arrays(0)
+	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var keep := PackedInt32Array()
+	var glass := PackedInt32Array()
+	var w := img.get_width() - 1
+	var h := img.get_height() - 1
 
-		if glass.is_empty():
-			continue
+	for k in range(0, idx.size(), 3):
+		var uv := (uvs[idx[k]] + uvs[idx[k + 1]] + uvs[idx[k + 2]]) / 3.0
+		var c := img.get_pixel(clampi(int(uv.x * w), 0, w), clampi(int(uv.y * h), 0, h))
+		var dest := glass if _is_glass(c) else keep
+		dest.append(idx[k]); dest.append(idx[k + 1]); dest.append(idx[k + 2])
 
-		var out := ArrayMesh.new()
-		arrays[Mesh.ARRAY_INDEX] = keep
-		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-		out.surface_set_material(0, paint)
-		arrays[Mesh.ARRAY_INDEX] = glass
-		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-		out.surface_set_material(1, _glass_material)
-		inst.mesh = out
+	if glass.is_empty():
+		return
+
+	var out := ArrayMesh.new()
+	arrays[Mesh.ARRAY_INDEX] = keep
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	out.surface_set_material(0, paint)
+	arrays[Mesh.ARRAY_INDEX] = glass
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	out.surface_set_material(1, _glass_material)
+	inst.mesh = out
+	# The hull's far side is drawn from inside the cab, a pale sheet across the view: the cab view draws the paint without its back faces.
+	var inside := paint.duplicate() as BaseMaterial3D
+	inside.cull_mode = BaseMaterial3D.CULL_BACK
+	inst.set_meta(&"cab_paint", inside)
 
 
 ## From the cab view the driver looks out through the glass triangles from inside; drawn, they are a pale-blue sheet across the corner of the view. Hidden there, shown again from outside.
@@ -399,6 +410,7 @@ func set_glass_hidden(hidden: bool) -> void:
 
 		if inst != null and inst.mesh != null and inst.mesh.get_surface_count() == 2 and inst.mesh.surface_get_material(1) == _glass_material:
 			inst.set_surface_override_material(1, _clear_material() if hidden else null)
+			inst.set_surface_override_material(0, inst.get_meta(&"cab_paint", null) if hidden else null)
 
 
 static var _clear: StandardMaterial3D = null
