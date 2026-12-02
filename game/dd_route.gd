@@ -248,12 +248,14 @@ func _add_segment_meshes(index: int, seg: Dictionary, road: SurfaceTool, rock: S
 	road_mesh.name = "Road%d" % index
 	road_mesh.mesh = road.commit()
 	road_mesh.material_override = _zone_material(str(seg["zone"]))
+	road_mesh.set_meta(&"gs_map_proxy", true)    # triplanar in object space: a merge would move its origin and shift the texture
 	add_child(road_mesh)
 
 	var rock_mesh := MeshInstance3D.new()
 	rock_mesh.name = "Rock%d" % index
 	rock_mesh.mesh = rock.commit()
 	rock_mesh.material_override = _rock_material()
+	rock_mesh.set_meta(&"gs_map_proxy", true)
 	add_child(rock_mesh)
 
 
