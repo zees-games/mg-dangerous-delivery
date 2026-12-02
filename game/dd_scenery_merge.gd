@@ -4,9 +4,10 @@ extends RefCounted
 ## the same triangles and materials, a handful of draws instead of hundreds of box nodes.
 
 
-## Merges every route in [param order] (ids into [param routes]).
-static func run(routes: Dictionary, order: Array[StringName]) -> void:
+## Merges every [DdRoute] under [param world].
+static func run(world: Node) -> void:
 	var merger := GSMapStaticMerge.new()
-	for id: StringName in order:
-		var _chunks := merger.merge(routes[id] as Node3D)
+	for child in world.get_children():
+		if child is DdRoute:
+			var _chunks := merger.merge(child as DdRoute)
 	DdLoad.mark("scenery merged")

@@ -408,7 +408,7 @@ func build_routes() -> void:
 	DdLoad.mark("lot")
 	_build_land()
 	if draws:
-		DdSceneryMerge.run(routes, route_order)
+		DdSceneryMerge.run(self)
 	_refresh_weather(true)
 	DdLoad.mark("weather")
 	map_laid.emit(mountain_id, map_doc())
