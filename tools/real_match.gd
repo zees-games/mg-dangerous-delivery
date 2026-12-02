@@ -30,7 +30,11 @@ func _arm(_clip: String) -> Node:
 		return null
 	# The window is the driver's own view: the cab, not the chase camera that stands in for it.
 	client.set("camera_mode", 1)  # CameraMode.CAB (dd_client_state.gd)
-	return _driver().truck as Node
+	# The client moves its camera to the cab on its next frames: filming at once opened the clip on one chase-camera frame.
+	for _k in 3:
+		await process_frame
+	var d: Variant = _driver()
+	return d.truck as Node if d != null else null
 
 
 ## The truck takes the arrow actions (the client reads them next to its own bindings): throttle held and the wheel turned toward the route's
