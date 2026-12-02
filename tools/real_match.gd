@@ -33,11 +33,33 @@ func _arm(_clip: String) -> Node:
 	return _driver().truck as Node
 
 
-## The truck takes the arrow actions (the client reads them next to its own bindings): throttle held, single-frame steering taps (a held sweep ran the truck into the rail).
-func _drive(_me: Node, i: int) -> void:
+## The truck takes the arrow actions (the client reads them next to its own bindings): throttle held and the wheel turned toward the route's
+## next point (a blind drive ran the truck into the rail), so the clip shows a truck going down its road.
+func _drive(me: Node, _i: int) -> void:
 	_hold(&"ui_up", true)
-	_hold(&"ui_left", i % 12 == 5)
-	_hold(&"ui_right", i % 12 == 11)
+	var steer := 0.0
+	var route: Variant = client.game.routes.get(&"dd_foothills") if client.game != null else null
+	if route != null and me is Node3D:
+		var truck := me as Node3D
+		var pts: PackedVector3Array = route.points
+		var best := 0
+		var best_d := INF
+		for k in pts.size():
+			var d := truck.global_position.distance_squared_to(route.to_global(pts[k]))
+			if d < best_d:
+				best_d = d
+				best = k
+		var ahead := best
+		while ahead < pts.size() - 1 and truck.global_position.distance_to(route.to_global(pts[ahead])) < 14.0:
+			ahead += 1
+		steer = truck.to_local(route.to_global(pts[ahead])).x
+	_hold(&"ui_right", steer > 1.0)
+	_hold(&"ui_left", steer < -1.0)
+
+
+## Trucks and planes are bigger than a person: the cameras stand further out.
+func _body_scale() -> float:
+	return 4.0
 
 
 func _release_inputs() -> void:
