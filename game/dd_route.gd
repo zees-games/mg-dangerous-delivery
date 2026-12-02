@@ -29,6 +29,7 @@ func clear() -> void:
 	widths = PackedFloat32Array()
 	checkpoints = PackedFloat32Array()
 	boulder_sites = []
+	_challenge_total = -1
 	ice = []
 	debris = []
 	works = []

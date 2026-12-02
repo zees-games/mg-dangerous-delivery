@@ -150,6 +150,7 @@ var broken: Array = []
 ## of the tick so every machine draws it alike: [code]{"from", "to", "lateral", "speed", "phase",
 ## "model"}[/code]. Solid and kinematic: it does not stop, and a truck in its lane meets it.
 var traffic: Array = []
+var _challenge_total: int = -1  ## [method challenge_count], once counted (the use key asks it every frame); -1 until then and after clear.
 
 ## The cars of [member traffic], in order, and where the ones on the road are.
 var _cars: Array[AnimatableBody3D] = []
@@ -460,10 +461,11 @@ func challenges() -> Array:
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["d"]) < float(b["d"]))
 	return out
 
-
 ## How many [method challenges] there are, plus each weather zone: the lot's one number.
 func challenge_count() -> int:
-	return challenges().size() + (doc.get("zones", {}) as Dictionary).size()
+	if _challenge_total < 0:
+		_challenge_total = challenges().size() + (doc.get("zones", {}) as Dictionary).size()
+	return _challenge_total
 
 
 ## A point [param d] along the road, between samples rather than on one: position and heading.
