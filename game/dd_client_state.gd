@@ -176,11 +176,18 @@ var loading: DdLoadScreen = null
 var gate: GSLoadGate = null
 
 
+## Seconds a change of weather takes to come in ([member GSWeather.fade_in]).
+const WEATHER_FADE := 3.0
+
+
 ## Rain and snow are particles round the camera, not over the mountain: what falls a kilometre
 ## away cannot be seen, and a mountain's worth of particles is a browser's whole frame.
 func _build_weather() -> void:
 	_weather = GSWeather.new()
 	_weather.name = "Weather"
+	# A change of weather comes in over a few seconds: rain and fog popping on in one frame
+	# read as a glitch (real-match judge, dangerous-delivery-1).
+	_weather.fade_in = WEATHER_FADE
 	add_child(_weather)
 
 
