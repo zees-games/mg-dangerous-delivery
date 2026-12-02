@@ -332,6 +332,7 @@ static var _glass_material: StandardMaterial3D = null
 ## Drops the shared glass material so a process can exit without leaking it.
 static func clear_cache() -> void:
 	_glass_material = null
+	_clear = null
 
 static func _is_glass(c: Color) -> bool:
 	return c.b >= 0.98 and c.g - c.r >= 0.04 and c.r >= 0.78
@@ -386,6 +387,31 @@ func _open_glass(model: Node3D) -> void:
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 		out.surface_set_material(1, _glass_material)
 		inst.mesh = out
+
+
+## From the cab view the driver looks out through the glass triangles from inside; drawn, they are a pale-blue sheet across the corner of the view. Hidden there, shown again from outside.
+func set_glass_hidden(hidden: bool) -> void:
+	if _model == null:
+		return
+
+	for child in _model.get_children():
+		var inst := child as MeshInstance3D
+
+		if inst != null and inst.mesh != null and inst.mesh.get_surface_count() == 2 and inst.mesh.surface_get_material(1) == _glass_material:
+			inst.set_surface_override_material(1, _clear_material() if hidden else null)
+
+
+static var _clear: StandardMaterial3D = null
+
+
+static func _clear_material() -> StandardMaterial3D:
+	if _clear == null:
+		_clear = StandardMaterial3D.new()
+		_clear.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_clear.albedo_color = Color(1, 1, 1, 0)
+		_clear.cull_mode = BaseMaterial3D.CULL_DISABLED
+
+	return _clear
 
 
 ## The model's bounds in its own frame (before the turn and the scale).

@@ -1363,7 +1363,7 @@ func _follow(truck: DdTruck, delta: float) -> void:
 		camera_mode = CameraMode.CAB if force_view == 1 else CameraMode.CHASE
 
 	_widen_fov(absf(_speed_of_truck(truck)), delta)
-
+	truck.set_glass_hidden(camera_mode == CameraMode.CAB)
 	var basis := truck.global_basis
 	# Flattened, so a truck on its side does not roll the camera with it.
 	var flat := Vector3(basis.z.x, 0.0, basis.z.z).normalized()
