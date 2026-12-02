@@ -686,3 +686,10 @@ func _build_water() -> void:
 	water.material_override = material
 	water.position = Vector3(points[points.size() / 2].x, _lowest_y - SKIRT_DEPTH, points[points.size() / 2].z)
 	add_child(water)
+
+
+## Bakes the route's small static scenery (rubble, stones, planks, posts, barriers) into a few chunks per material:
+## the same triangles and materials, a handful of draws instead of hundreds of box nodes.
+func merge_scenery() -> void:
+	var merger := GSMapStaticMerge.new()
+	var _chunks := merger.merge(self)

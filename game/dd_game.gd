@@ -381,6 +381,8 @@ func build_routes() -> void:
 		route.terrain_later = true
 		add_child(route)
 		var _built := route.build(documents[id])
+		if draws:
+			route.merge_scenery()
 		DdLoad.mark("route %s" % String(id))
 		var lo := INF
 		var hi := -INF
@@ -407,8 +409,6 @@ func build_routes() -> void:
 	_build_lot()
 	DdLoad.mark("lot")
 	_build_land()
-	if draws:
-		DdSceneryMerge.run(self)
 	_refresh_weather(true)
 	DdLoad.mark("weather")
 	map_laid.emit(mountain_id, map_doc())
