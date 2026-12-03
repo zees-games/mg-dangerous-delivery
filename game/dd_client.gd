@@ -1175,14 +1175,18 @@ func use_choice() -> Dictionary:
 	if game == null or _on_road():
 		return {"action": "", "text": ""}
 
-	var view: Dictionary = game.garage_view(local_key) if _offline else (bridge.garage_view if bridge != null else {})
+	var at := walker.global_position if walker != null and walker.visible else Vector3.INF
+	if _offline:
+		# This machine's own bank answers directly; the garage view (every route and truck) is for the garage screen.
+		var key := local_key
+		return game.use_choice(key, func(id: StringName) -> bool: return game.bank.owns(key, id), game.bank.money(key), at)
+	var view: Dictionary = bridge.garage_view if bridge != null else {}
 	var owned := {}
 
 	for t: Dictionary in view.get("trucks", []):
 		if bool(t.get("owned", false)):
 			owned[StringName(str(t["id"]))] = true
 
-	var at := walker.global_position if walker != null and walker.visible else Vector3.INF
 	return game.use_choice(local_key, func(id: StringName) -> bool: return owned.has(id), int(view.get("money", 0)), at)
 
 
