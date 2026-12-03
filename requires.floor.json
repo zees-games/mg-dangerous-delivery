@@ -2,6 +2,7 @@
   "format": 1,
   "addons": {
     "gs_game": 50,
-    "gs_map": 47
+    "gs_map": 47,
+    "gs_props": 13
   }
 }

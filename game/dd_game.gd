@@ -1534,17 +1534,19 @@ func step(delta: float) -> void:
 
 
 func _build_toys() -> void:
+	# The box is made once (`reuse_toys` moves old toys home); the bridge drops their entities first.
 	if toys != null:
 		toys_clearing.emit()
-		remove_child(toys)
-		toys.queue_free()
-		toys = null
 	var placements: Array = []
 	for spot: Array in TOY_SPOTS:
 		var at: Vector3 = lot.global_transform * (spot[1] as Vector3)
 		placements.append({"toy": spot[0], "at": [at.x, at.y, at.z], "yaw": float(placements.size()) * 41.0})
-	toys = GSPropBodyBox.new()
-	toys.name = "Toys"
+	if toys == null:
+		toys = GSPropBodyBox.new()
+		toys.name = "Toys"
+		toys.reuse_toys = true
+		add_child(toys)
+		var _sounds := toys.sound.connect(func(id: StringName, at: Vector3, strength: float) -> void: toy_sound.emit(id, at, strength))
 	toys.authoritative = authoritative
 	toys.draw = draws
 	toys.rules = toy_rules
@@ -1555,11 +1557,9 @@ func _build_toys() -> void:
 	toys.solid_layer = 1
 	toys.solid_mask = 1
 	toys.aim_mask = 1 | TOY_LAYER
-	add_child(toys)
 	var built := toys.build(placements)
 	if not built.ok:
 		GSLog.warn(CHANNEL, "the lot's toys would not build", {"why": built.error.message})
-	var _sounds := toys.sound.connect(func(id: StringName, at: Vector3, strength: float) -> void: toy_sound.emit(id, at, strength))
 	toys_built.emit()
 
 
