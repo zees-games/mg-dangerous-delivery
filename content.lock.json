@@ -7,9 +7,9 @@
 			"id": "gamemann/mg-dangerous-delivery",
 			"into": "",
 			"kind": "pack",
-			"manifest_sha256": "40f19927a0a1bb38ab4030cc67d70f9009ab33d75cbd552ba85bd767ba3bbd92",
+			"manifest_sha256": "32f848f802c3322c04e6657e199b283e3bc5e9891fb788f6af81066239da2717",
 			"optional": false,
-			"version": "1.0.0"
+			"version": "1.0.5"
 		}
 	]
 }
