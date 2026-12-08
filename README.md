@@ -8,6 +8,53 @@ Everything in this repository is open source under the MIT license. The only clo
 
 Dangerous Delivery is one of [Zee's Games](https://zeesgames.com), a collection of open source multiplayer games on the GameSpice platform, running on live servers. Built with Claude Code, MIT licensed. If you hit a bug, open an issue.
 
+## Download / Getting started
+
+The easiest path will be the bundled build on the [Releases page](https://github.com/zees-games/mg-dangerous-delivery/releases). A bundled build is coming with the next release; until the Releases page lists one, use the developer path below.
+
+1. Install [Godot 4.7](https://godotengine.org/download).
+2. Download the release zip from the Releases page and unzip it.
+3. Open the project in Godot and press play.
+
+### For developers: GameSpice bootstrap
+
+You need [Godot 4.7](https://godotengine.org/download). The game is built from many GameSpice addons, each in its own repository, so the easiest way to get everything is [gs-bootstrap](https://github.com/gamespice-platform/bootstrap). It clones every project and links the addons into each one:
+
+```bash
+git clone https://github.com/gamespice-platform/bootstrap.git
+cd gs-bootstrap
+./bootstrap.sh
+cd projects/mg-dangerous-delivery
+./game.sh
+```
+
+On Windows, run `bootstrap.ps1` instead and open the project in Godot.
+
+`game.sh` does everything else:
+
+| Command | What it does |
+| --- | --- |
+| `./game.sh` | Play offline |
+| `./game.sh online` | Start a local server and the browser client, and print the link to open |
+| `./game.sh online down` | Stop them |
+| `./game.sh server` | Start a local dedicated server only |
+| `./game.sh test` | Check every script and run every test suite |
+| `./game.sh shot` | Save a screenshot to `screenshots/`. `./game.sh shot --help` lists the views |
+| `./game.sh help` | All of the options |
+
+`online` and `server` use [gs-server-deploy](https://github.com/gamespice-platform/server-deploy), which bootstrap clones next to this one. Run its `./setup.sh` once first.
+
+`tools/drive.sh` has a bot drive every route to the depot.
+
+## What works today
+
+| Feature | State |
+| --- | --- |
+| Driving a loaded truck up a mountain road through snow, rain, wind and falling rock | works |
+| Money for bigger trucks and upgrades | works |
+| Maps from mg-dangerous-delivery-maps | partial |
+| Headless test suite (`./game.sh test`) | works |
+
 ## How it plays
 
 You start on foot in the lot, among everybody else and a truck of every model on show, each with somebody selling it. Walk up to a salesperson and press **E** to buy their truck (or have yours brought round), then drive it out of the lot: a road leaves for every route, across open country and out over the water to the route's gate. Drive up to a gate and press **E** to accept the delivery; the load is put on your truck past the barrier, and the route is yours. Nobody gets through a gate on foot. Get the load to the depot at the far end. Every route is a level, and the next level opens once you have delivered on the one below it. Routes are split into stages by checkpoints. Go over the edge and you are put back at the last checkpoint, with some of the load gone.
@@ -68,36 +115,6 @@ Fork and Boreas are by Blueberry_pie ([gm_fork](https://steamcommunity.com/share
 | **O** | Menu: settings (every key above can be rebound), help, and leave. The lot's Settings button opens it too |
 | **H** | Help: the rules and every key as you have it bound |
 | **Tab** (hold) | Scoreboard |
-
-## Getting started
-
-You need [Godot 4.7](https://godotengine.org/download). The game is built from many GameSpice addons, each in its own repository, so the easiest way to get everything is [gs-bootstrap](https://github.com/gamespice-platform/bootstrap). It clones every project and links the addons into each one:
-
-```bash
-git clone https://github.com/gamespice-platform/bootstrap.git
-cd gs-bootstrap
-./bootstrap.sh
-cd projects/mg-dangerous-delivery
-./game.sh
-```
-
-On Windows, run `bootstrap.ps1` instead and open the project in Godot.
-
-`game.sh` does everything else:
-
-| Command | What it does |
-| --- | --- |
-| `./game.sh` | Play offline |
-| `./game.sh online` | Start a local server and the browser client, and print the link to open |
-| `./game.sh online down` | Stop them |
-| `./game.sh server` | Start a local dedicated server only |
-| `./game.sh test` | Check every script and run every test suite |
-| `./game.sh shot` | Save a screenshot to `screenshots/`. `./game.sh shot --help` lists the views |
-| `./game.sh help` | All of the options |
-
-`online` and `server` use [gs-server-deploy](https://github.com/gamespice-platform/server-deploy), which bootstrap clones next to this one. Run its `./setup.sh` once first.
-
-`tools/drive.sh` has a bot drive every route to the depot.
 
 ## Running a server
 
@@ -228,6 +245,17 @@ These games all run on the same GameSpice addons, so they are the best place to 
 
 Every game, its maps and its servers: [zeesgames.com](https://zeesgames.com).
 
+## Status
+
+Dangerous Delivery is still a big work in progress and in active development. A lot of it works (see above), but it is not ready for general release or use yet: expect rough edges, crashes and breaking changes. No dates are promised. The game and GameSpice already form a very large codebase (this repository alone has roughly 27k lines of GDScript, built on roughly 48 GameSpice addons, and there are many more games), and that size is a big part of why things take time to finish and polish.
+
+| Not ready yet |
+| --- |
+| Needs the GameSpice addons: the repository alone does not run, use [gs-bootstrap](https://github.com/gamespice-platform/bootstrap) to link them (without them Godot fails on press play) |
+| Maps are still being converted and polished |
+
+Report problems on the [issue tracker](https://github.com/zees-games/mg-dangerous-delivery/issues).
+
 ## Credits
 
 | Asset | Author / source | License | Where |
@@ -248,16 +276,3 @@ If you made one of these assets and want it removed, open an issue.
 ## License
 
 MIT. See [LICENSE](LICENSE). The Kenney art and the Poly Haven textures are CC0, which is public domain.
-
-## Status: work in progress
-
-Dangerous Delivery is still a big work in progress and in active development. A lot of features work, but it is not ready for general release or use yet: expect rough edges, crashes and breaking changes. No dates are promised. The game and GameSpice already form a very large codebase (this repository alone has roughly 27k lines of GDScript, built on roughly 48 GameSpice addons, and there are many more games), and that size is a big part of why things take time to finish and polish.
-
-| Works today | Not ready yet |
-| --- | --- |
-| Driving a loaded truck up a mountain road in snow, rain, wind and falling rock, paid by the haul | Needs the GameSpice addons: the repository alone does not run, use [gs-bootstrap](https://github.com/gamespice-platform/bootstrap) to link them (without them Godot fails on press play) |
-| Money for bigger trucks and upgrades | Maps are still being converted and polished |
-| Maps from mg-dangerous-delivery-maps |  |
-| A full headless test suite (`./game.sh test`) |  |
-
-Report problems on the [issue tracker](https://github.com/zees-games/mg-dangerous-delivery/issues).
