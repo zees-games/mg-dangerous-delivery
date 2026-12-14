@@ -33,6 +33,7 @@ func _test_the_client_settings() -> void:
 	if button != null:
 		button.pressed.emit()
 	_check(button != null and settings != null and settings.is_open(), "and the lot's SETTINGS button opens them")
+	_check(not client.find_children("*", "GSMapImport", true, false).is_empty(), "a dropped map folder or zip is taken (GSMapImport is installed)")
 	settings.close()
 
 	var menu: GSMenu = settings.menu

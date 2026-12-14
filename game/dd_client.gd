@@ -512,6 +512,7 @@ func _build_settings() -> void:
 
 		if loading != null:
 			loading.follow_menu(settings.menu)
+		GSMapImport.add_menu_row(settings.menu, GSMapImport.install(self))
 
 	# The HUD's key list from the table, now and whenever the menu closes (a key may have
 	# moved on its Controls page).
