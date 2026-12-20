@@ -170,6 +170,9 @@ func _add_noblock_and_workbench() -> void:
 	wb.name = "Workbench"
 	wb.lazy_panel = true
 	wb.listen_host_fn = func() -> bool: return true
+	wb.restart_round_fn = func(_args: Variant) -> GSResult:
+		var again: GSResult = game.restart(local_key)
+		return GSResult.success("trip restarted") if again.ok else again
 	wb.config = {"enabled": false}
 	for set: GSProfileSet in game.config_binder.profile_sets():
 		wb.add_set(set, "Game settings: %s" % set.rel_path.trim_prefix("config_"))
