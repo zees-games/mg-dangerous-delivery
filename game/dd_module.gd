@@ -288,7 +288,7 @@ func _bind_config(world: DdGame) -> GSResult:
 		workbench.add_set(ambient_set, "Ambience (dd_ambient*)")
 	workbench.add_set(world.truck_profiles, "Trucks")
 	workbench.add_set(world.cargo_profiles, "Cargo")
-	add_child(workbench)
+	world.DdSpawnEdit.wire(world, workbench, self, false)
 	var started := workbench.start(world.ensure_runtime())
 	# Off until the owner sets sv_workbench_remote 1; then flagged admins edit from a client.
 	if started.ok and net != null:

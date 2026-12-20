@@ -54,6 +54,7 @@ static func make() -> GSMenuBindings:
 	keys.add(SCOREBOARD, &"bind_scoreboard", "Scoreboard (hold)", "Tab", "General")
 	# Defaults that moved under saved documents (solo left B for loadout, the camera left C for
 	# the family's F5): a player who never touched them follows, a key they chose stays.
+	GSGameMapEditMode.add_binding(keys)
 	return keys.renamed(&"bind_solo", ["B"]).renamed(&"bind_camera", ["C"])
 
 

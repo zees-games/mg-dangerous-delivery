@@ -149,7 +149,7 @@ func _start_remote_workbench() -> void:
 	var _fl := game.flashlight_conf()
 	for set: GSProfileSet in game.flashlight_binder.profile_sets():
 		wb.add_set(set, "Flashlight")
-	add_child(wb)
+	game.DdSpawnEdit.wire(game, wb, self, true)
 	var started := wb.start(game.ensure_runtime())
 	GSLog.result(CHANNEL, "the remote workbench", started)
 	if not started.ok:
@@ -181,7 +181,7 @@ func _add_noblock_and_workbench() -> void:
 		wb.add_set(set, "Flashlight")
 	wb.add_set(game.truck_profiles, "Trucks")
 	wb.add_set(game.cargo_profiles, "Cargo")
-	add_child(wb)
+	game.DdSpawnEdit.wire(game, wb, self, true)
 	var started := wb.start()
 	GSLog.result(CHANNEL, "the workbench", started)
 	if started.ok:

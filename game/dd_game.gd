@@ -1,5 +1,5 @@
 extends "dd_game_rotation.gd"
-
+const DdSpawnEdit := preload("dd_spawn_edit.gd")
 ## The mountain: every route this server has, every truck on them, and every rule a haul is
 ## played under. Headless; what a player sees is [DdClient]'s. Why one world, why trucks are
 ## not predicted and how a person arrives on foot: docs/design.md ("Notes moved from code").
@@ -1072,7 +1072,7 @@ func gate_at(at: Vector3) -> DdGate:
 func spawn_transform(driver: Driver) -> Transform3D:
 	_spawns += 1
 	driver.spawn_index = _spawns
-	return lot.spawn_transform(_spawns) if lot != null else Transform3D.IDENTITY
+	return DdSpawnEdit.make_spot(self, _spawns)
 
 
 func _make_walker(driver: Driver) -> void:
