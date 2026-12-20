@@ -188,7 +188,7 @@ func _settings_hud(client: Node, settings: Variant, hud_keys: Label) -> void:
 	# since this is the machine's real settings document.
 	var hud: Control = client.get("hud")
 	var theme_was: Variant = settings.settings.get_value(&"ui_theme")
-	var _dark: Variant = settings.settings.set_value(&"ui_theme", &"midnight")
+	var _dark: Variant = settings.settings.set_value(&"ui_theme", &"console")
 	var plate: Color = hud.call("colour", &"plate")
 	var strip_box := (hud.get("_plates")[0] as PanelContainer).get_theme_stylebox(&"panel") as StyleBoxFlat
 	_check(plate.get_luminance() < 0.1 and plate.a >= 0.7 and strip_box != null and strip_box.bg_color == plate,
