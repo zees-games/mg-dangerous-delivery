@@ -80,7 +80,7 @@ var force_view: int = 0
 var _chase_at := Vector3.ZERO
 var _probe: GSCameraProbe = null
 var _was_cab := true
-var _seated_actions: DdSeatedActions = null
+var _seated_actions: Dictionary[StringName, DdSeatedActions] = {}
 var _last_truck_at := Vector3.INF
 
 ## Exponential fog density per sky. Half of what it was: at 0.006 a snowy stage was white on

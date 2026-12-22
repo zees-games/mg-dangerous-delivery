@@ -208,9 +208,11 @@ func _avatar_figure(peer_id: int) -> Object:
 		if seated == null:
 			return null
 		# One wrapper per person: the wearables are hung once per figure instance.
-		if _seated_actions == null or _seated_actions.person != seated:
-			_seated_actions = DdSeatedActions.new(seated)
-		return _seated_actions
+		var worn: DdSeatedActions = _seated_actions.get(key, null)
+		if worn == null or worn.person != seated:
+			worn = DdSeatedActions.new(seated)
+			_seated_actions[key] = worn
+		return worn
 	if key == local_key and walker != null and is_instance_valid(walker):
 		return walker.figure
 	if driver == null or driver.walker == null or not is_instance_valid(driver.walker):

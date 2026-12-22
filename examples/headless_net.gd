@@ -4,7 +4,7 @@ extends "headless_net_base.gd"
 ##   godot --headless --path . res://examples/headless_net.tscn
 
 const SECTIONS := 23
-const CHECKS := 114
+const CHECKS := 115
 
 
 func _ready() -> void:
@@ -158,6 +158,8 @@ func _test_walkers() -> void:
 	var bo_mirror: DdGame.Driver = _client_game.drivers.get(other_key, null)
 	_check(bo_mirror != null and bo_mirror.on_foot and bo_mirror.walker != null and bo_mirror.name == "Bo",
 		"another person joins on foot, and the client mirrors their walker")
+	_check(_client_bridge.key_of_peer(8) == other_key and _client_bridge.key_of_peer(CLIENT_PEER) == _key,
+		"and knows whose peer is whose, which emotes and hats are drawn by")
 	var bo: DdGame.Driver = _server_game.drivers[other_key]
 	var dest := bo.walk_at
 
@@ -174,7 +176,7 @@ func _test_walkers() -> void:
 	_server_bridge.remove_peer(8)
 	_exchange()
 	await _steps(2)
-	_check(not _client_game.drivers.has(other_key) and _client_bridge.entity_count() == _server_bridge.entity_count(),
+	_check(_client_bridge.key_of_peer(8) == &"" and not _client_game.drivers.has(other_key) and _client_bridge.entity_count() == _server_bridge.entity_count(),
 		"someone who leaves is gone from the client, walker and all", "%d vs %d" % [_client_bridge.entity_count(), _server_bridge.entity_count()])
 	_finished_section()
 

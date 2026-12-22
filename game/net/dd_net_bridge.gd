@@ -379,7 +379,7 @@ func _driver_body(key: StringName) -> Dictionary:
 		"key": String(key), "name": driver.name, "bot": driver.is_bot, "solo": driver.solo, "flashlight": driver.flashlight,
 		"net_id": int(_net_of.get(truck, 0)) if truck != null else 0,
 		"on_foot": driver.on_foot,
-		"walker_net_id": int(_net_of.get(driver.walker, 0)) if driver.walker != null else 0,
+		"walker_net_id": int(_net_of.get(driver.walker, 0)) if driver.walker != null else 0, "peer": peer_of(key),
 	}
 
 	if not driver.site_look.is_empty():
@@ -854,6 +854,7 @@ func _apply_gone(data: Dictionary) -> void:
 	_drop_mirror_truck(key)
 	_drop_mirror_walker(key)
 	game.drivers.erase(key)
+	_player_of_peer.erase(_player_of_peer.find_key(key))
 	driver_changed.emit(key)
 
 
@@ -921,6 +922,11 @@ func _apply_driver(data: Dictionary) -> void:
 		driver = DdGame.Driver.new()
 		driver.key = key
 		game.drivers[key] = driver
+
+	# Whose emotes and hats these are: a client draws them by peer ([method key_of_peer]).
+	if int(data.get("peer", 0)) != 0:
+		_player_of_peer.erase(_player_of_peer.find_key(key))
+		_player_of_peer[int(data["peer"])] = key
 
 	driver.name = str(data.get("name", key))
 	driver.is_bot = bool(data.get("bot", false))
