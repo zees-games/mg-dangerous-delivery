@@ -243,7 +243,7 @@ func _throw_out_driver(key: StringName, at: Vector3, velocity: Vector3) -> void:
 	var person := GSHumanoidFigure.new()
 	person.name = "Thrown"
 	game.add_child(person)
-	person.build(GSHumanoidLook.stock(absi(String(key).hash())), DdWalker.HEIGHT)
+	person.build(look_for(key), DdWalker.HEIGHT)
 	person.global_position = at + Vector3(0.0, 1.0, 0.0)
 	var death := GSPlayerDeath.new()
 	death.reaction = GSPlayerDeathReactions.LIMP
@@ -253,6 +253,32 @@ func _throw_out_driver(key: StringName, at: Vector3, velocity: Vector3) -> void:
 	var _made := _ragdolls.spawn(person, death, out)
 	person.visible = false
 	person.queue_free()
+
+
+## The person [param key] is drawn as: their site avatar's, else the key's roll.
+func look_for(key: StringName) -> GSHumanoidLook:
+	var driver: DdGame.Driver = game.drivers.get(key, null) if game != null else null
+	if driver != null and not driver.site_look.is_empty():
+		return GSHumanoidLook.from_dict(driver.site_look)
+	return look_of(key)
+
+
+## Builds [param person] as [param key]'s look when it is not already wearing it (the site avatar
+## arrives after the seat). True when it was built.
+func _wear(person: GSHumanoidFigure, key: StringName, height: float) -> bool:
+	var look := look_for(key)
+	var worn := look.key()
+	if person.get_meta(&"dd_look", "") == worn:
+		return false
+	person.set_meta(&"dd_look", worn)
+	person.build(look, height)
+	return true
+
+
+## [method _wear] for a figure on its feet, which then needs the walker's tuning. Null does nothing.
+func _dress_foot(person: GSHumanoidFigure, key: StringName) -> void:
+	if person != null and _wear(person, key, DdWalker.HEIGHT):
+		DdWalker.tune(person)
 
 
 ## Somebody's look on foot, the same on every machine: picked from their key by the MD5 roll

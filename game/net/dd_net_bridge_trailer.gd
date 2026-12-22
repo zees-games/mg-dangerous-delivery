@@ -1,4 +1,4 @@
-extends "dd_net_bridge_base.gd"
+extends "dd_net_bridge_who.gd"
 
 ## The Semi's trailer on the wire: what a joiner is told about it, and the mirror built from that.
 

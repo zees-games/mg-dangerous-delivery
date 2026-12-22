@@ -65,15 +65,16 @@ func _test_the_module_loads() -> void:
 	_finished_section()
 
 
-## The family cvar `stats_report` is registered, off, and turning it on makes the tracker report.
+## The family cvar `stats_report` is registered, on, and turning it on makes the tracker report.
 func _test_stats_report() -> void:
 	var cv: GSConVar = server.console.find_cvar("stats_report")
 	var progress = _module().get("progress") if _module() != null else null
-	_check(cv != null and cv.get_string() == "0", "stats_report is registered and off by default")
+	_check(cv != null and cv.get_string() == "1", "stats_report is registered and on by default")
 	_check(progress != null and progress.stats != null and not progress.stats.report_to_backbone,
 		"and the tracker does not report at boot")
 	if cv == null or progress == null:
 		return
+	var _zero := cv.set_value("0")
 	var _on := cv.set_value("1")
 	_check(not progress.stats.report_to_backbone, "on with no backbone client stays off, not a crash")
 

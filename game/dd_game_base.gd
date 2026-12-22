@@ -136,6 +136,8 @@ class Driver:
 	var solo: bool = false
 	## The flashlight is on (server-owned; it rides the driver document to everybody).
 	var flashlight: bool = false
+	## Their site avatar as a person ([method GSHumanoidLook.to_dict]); empty draws the key's roll.
+	var site_look: Dictionary = {}  # perf-lint: allow untyped_array a look document, set once per seat
 	var truck: Node = null
 	var trailer: Node = null
 	var trip: RefCounted = null

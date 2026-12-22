@@ -4,7 +4,7 @@ extends "headless_net_base.gd"
 ##   godot --headless --path . res://examples/headless_net.tscn
 
 const SECTIONS := 23
-const CHECKS := 112
+const CHECKS := 114
 
 
 func _ready() -> void:
@@ -92,6 +92,16 @@ func _test_joining() -> void:
 	var known: DdGame.Driver = _client_game.drivers.get(_key, null)
 	_check(renamed and known != null and known.name == "Ada Lovelace" and _client_game.drivers.size() == _server_game.drivers.size(),
 		"a name that arrives later reaches the client, as the same driver", known.name if known != null else "")
+	var site_look := GSHumanoidLook.from_letter("c").to_dict()
+	_server_bridge.look_fn = func(_id: int) -> Dictionary: return site_look
+	var dressed := _server_bridge.dress(SESSION)
+	_exchange()
+	await _steps(2)
+	var shown: DdGame.Driver = _client_game.drivers.get(_key, null)
+	_check(dressed and shown != null and GSHumanoidLook.from_dict(shown.site_look).key() == GSHumanoidLook.from_letter("c").key(),
+		"a site avatar's person reaches the client with the driver")
+	_check(_server_bridge.session_of_key(_key) == SESSION and _server_bridge.session_of_key(&"nobody") == 0, "the delivery's points find the session behind the driver")
+	_server_bridge.look_fn = Callable()
 	_finished_section()
 
 

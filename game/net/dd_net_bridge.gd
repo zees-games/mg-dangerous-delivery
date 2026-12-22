@@ -144,6 +144,7 @@ func add_player(peer_id: int, session_id: int, display_name: String) -> GSResult
 	var driver := game.join(key, display_name)
 	_replicate_walker(driver)
 	# Everybody already here learns they arrived, on foot, with the walker to draw them by.
+	var _dressed := dress(session_id)
 	_broadcast_driver(key)
 
 	if _ready_unseated.has(peer_id):
@@ -151,21 +152,6 @@ func add_player(peer_id: int, session_id: int, display_name: String) -> GSResult
 		_admit(peer_id)
 
 	return GSResult.success(key)
-
-
-## A name that arrived after the driver was seated (gs-platform admits AFTER the seat) or an
-## operator's rename. The driver takes it and everybody is sent the DRIVER again, which a client
-## already applies to a driver it knows.
-func rename(session_id: int, display_name: String) -> bool:
-	var key: StringName = _key_of_session.get(session_id, &"")
-	var driver: DdGame.Driver = game.drivers.get(key, null) if game != null else null
-
-	if driver == null or display_name == "" or driver.name == display_name:
-		return false
-
-	driver.name = display_name
-	_broadcast_driver(key)
-	return true
 
 
 func add_bot(display_name: String) -> StringName:
@@ -395,6 +381,9 @@ func _driver_body(key: StringName) -> Dictionary:
 		"on_foot": driver.on_foot,
 		"walker_net_id": int(_net_of.get(driver.walker, 0)) if driver.walker != null else 0,
 	}
+
+	if not driver.site_look.is_empty():
+		body["look"] = driver.site_look
 
 	if truck != null:
 		body["truck_id"] = String(truck.truck_id)
@@ -937,6 +926,7 @@ func _apply_driver(data: Dictionary) -> void:
 	driver.is_bot = bool(data.get("bot", false))
 	driver.solo = bool(data.get("solo", false))
 	driver.flashlight = bool(data.get("flashlight", false))
+	driver.site_look = data.get("look", driver.site_look) as Dictionary
 	driver.on_foot = bool(data.get("on_foot", false))
 	var walker_id := int(data.get("walker_net_id", 0))
 

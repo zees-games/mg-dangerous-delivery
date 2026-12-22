@@ -1084,7 +1084,7 @@ func _place_walker(where: Transform3D) -> void:
 	if walker == null:
 		walker = DdWalker.new()
 		add_child(walker)
-		walker.setup(local_key, look_of(local_key), game.draws)
+		walker.setup(local_key, look_for(local_key), game.draws)
 
 	walker.visible = true
 	walker.put(where)
@@ -1250,6 +1250,8 @@ func _present_walkers(me: DdGame.Driver) -> void:
 	if not game.draws:
 		return
 
+	_dress_foot(walker.figure if walker != null else null, local_key)
+
 	for k: StringName in game.drivers:
 		var other: DdGame.Driver = game.drivers[k]
 
@@ -1266,8 +1268,6 @@ func _present_walkers(me: DdGame.Driver) -> void:
 			person = GSHumanoidFigure.new()
 			person.name = "Person"
 			other.walker.add_child(person)
-			person.build(look_of(k), DdWalker.HEIGHT)
-			DdWalker.tune(person)
 			var tag := Label3D.new()
 			tag.name = "Name"
 			tag.font_size = 36
@@ -1278,6 +1278,7 @@ func _present_walkers(me: DdGame.Driver) -> void:
 			tag.visibility_range_end = 90.0
 			other.walker.add_child(tag)
 
+		_dress_foot(person, k)
 		var tag_node := other.walker.get_node_or_null("Name") as Label3D
 
 		if tag_node != null:
@@ -1308,7 +1309,7 @@ func _seat_driver(k: StringName, other: DdGame.Driver, me: DdGame.Driver, truck_
 		person = GSHumanoidFigure.new()
 		person.name = "Driver"
 		truck.add_child(person)
-		person.build(look_of(k), float(seat["height"]))
+	if _wear(person, k, float(seat["height"])):
 		person.set_motion({"seated": true, "driving": true, "on_floor": true})
 		person.animate(0.0, 0.0)
 		person.position = (seat["at"] as Vector3) - Vector3.UP * person.seat_height()

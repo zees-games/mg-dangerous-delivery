@@ -69,6 +69,7 @@ func _make_bridge() -> Node:
 		if key != &"" and progress != null:
 			progress.note_session(key, session)
 		return key
+	bridge_node.look_fn = _site_look
 	# One account, one driver: the newest connection wins and the older is told why it was
 	# dropped (docs/design.md, "One account, one connection"). Deferred, because the bridge
 	# says so from inside the roster seating the newcomer, and a kick re-enters that roster.
@@ -88,7 +89,7 @@ func _make_services() -> Node:
 	return DdServices.new()
 
 
-## Profiles and names: gs-platform's identity with no avatar schema (a person on foot is one of the family's people picked from their key).
+## Profiles, names and avatars: gs-platform's identity with its built-in site avatar schema ([method _site_look] draws it).
 ## What it gives is the site's name over the session's, and admission; authentication is the host's.
 func _make_identity() -> Node:
 	return GSPlatformIdentity.new()
@@ -424,6 +425,9 @@ func _build_progress(world: DdGame) -> void:
 	if not world.config.keep_progress:
 		return
 
+	if not world.delivered.is_connected(_report_delivery_points):
+		var _points := world.delivered.connect(_report_delivery_points)
+
 	progress = DdProgress.new()
 	progress.name = "Progress"
 	add_child(progress)
@@ -664,3 +668,26 @@ func _on_profile(event: GSEvent) -> void:
 
 	if session != null and bridge != null:
 		var _renamed: bool = bridge.call("rename", session.userid, session.display_name)
+		var _dressed: bool = bridge.call("dress", session.userid)
+
+
+## The person a member's site avatar draws. Empty for a guest, a stand-in and a member who has
+## stored none (the schema's stock document is skin-a in every slot).
+func _site_look(userid: int) -> Dictionary:  # perf-lint: allow untyped_array once per seat or profile
+	var layer := identity as GSPlatformIdentity
+	if layer == null or layer.platform == null:
+		return {}  # perf-lint: allow alloc once per seat or profile
+	var member := layer.platform.player(layer.platform_module().key_for_userid(userid))
+	var look := GSHumanoidLook.from_site(member.avatar) if member != null else null
+	if look == null or look.key() == GSHumanoidLook.from_letter("a").key():
+		return {}  # perf-lint: allow alloc once per seat or profile
+	return look.to_dict()
+
+
+## One `delivery` app points event for the player who delivered; nothing without a points config
+## or a platform key.
+func _report_delivery_points(key: StringName, _route_id: StringName, _pay: int) -> void:
+	var userid: int = bridge.call("session_of_key", key) if bridge != null else 0
+	var session := server.session_by_userid(userid) if server != null else null
+	if session != null and has_method(&"report_points"):
+		var _r: Variant = call(&"report_points", session, "delivery")
