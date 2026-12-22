@@ -59,6 +59,21 @@ static func _add(out: GSStatsSchema, id: StringName, kind: GSStatsDef.Kind, disp
 	out.stats.append(def)
 
 
+## The site boards over these numbers. Each holds a person's best visit; bots and people with no durable key are on none.
+const BOARD_ROWS := [
+	{"key": "dd.deliveries", "stat": DELIVERIES, "name": "Most deliveries", "description": "Loads delivered in one visit.", "unit": "deliveries"},
+	{"key": "dd.clean_deliveries", "stat": CLEAN_DELIVERIES, "name": "Sure-footed", "description": "Deliveries without a fall, in one visit.", "unit": "deliveries"},
+	{"key": "dd.distance", "stat": DISTANCE, "name": "Long haul", "description": "Distance hauled in one visit.", "unit": "km", "decimals": 1},
+]
+# By path: a gs-stats from before boards has no such file.
+const BOARDS_SCRIPT := "res://addons/gs_stats/runtime/gs_stats_boards.gd"
+
+
+## For gs-leaderboard's export_site_defs; null without the addons.
+static func boards() -> Variant:
+	return load(BOARDS_SCRIPT).definitions(BOARD_ROWS) if ResourceLoader.exists(BOARDS_SCRIPT) else null
+
+
 static func catalogue() -> GSAchievementCatalogue:
 	var made: Array[GSAchievement] = []
 	made.append(_rule(&"dd.first_load", "First Load", DELIVERIES, 1.0, 10, "Deliver a load.", &"dd.loads", 1))
@@ -130,6 +145,10 @@ func setup(world: DdGame, directory: String, report: bool) -> GSResult:
 	stats.report_to_backbone = report
 	stats.define_on_start = report
 	add_child(stats)
+	if ResourceLoader.exists(BOARDS_SCRIPT):
+		var site_boards: GDScript = load(BOARDS_SCRIPT)
+		site_boards.attach(stats, BOARD_ROWS, func(k: StringName) -> bool: return k != &"" and _stats_keys.values().any(func(noted: Variant) -> bool: return noted[0] == k))
+
 	var counted := stats.start()
 
 	if not counted.ok:
