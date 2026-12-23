@@ -31,7 +31,7 @@ func blank(name_text: String) -> Dictionary:
 		"name": name_text, "money": starting_money,
 		"trucks": [String(starter_truck)], "truck": String(starter_truck),
 		"upgrades": {}, "delivered": [], "deliveries": 0, "earned": 0,
-		"distance": 0.0, "falls": 0,
+		"distance": 0.0, "falls": 0, "saved_at": 0,
 	}
 
 
@@ -169,7 +169,33 @@ func has_delivered(key: StringName, route_id: StringName) -> bool:
 	return (account(key)["delivered"] as Array).has(String(route_id))
 
 
-func _changed(key: StringName) -> void:
+## Takes [param theirs], the same player's account from another server, when it is further on than this one: more earned in all, or as much and saved later. `earned` only grows, so what a new account made while [param theirs] was being read never beats it. True when it was taken.
+func adopt(key: StringName, theirs: Dictionary) -> bool:  # perf-lint: allow untyped_array a decoded JSON object is untyped
+	var ours := account(key)
+	var ahead := _number(theirs, "earned") - _number(ours, "earned")
+	if theirs.is_empty() or ahead < 0.0 or (ahead == 0.0 and _number(theirs, "saved_at") <= _number(ours, "saved_at")):
+		return false
+
+	# Field by field, and only what has the right shape: it came from outside this server.
+	var fields := blank(str(ours["name"]))
+	for field: String in fields:
+		var value: Variant = theirs.get(field)
+		var number := (value is int or value is float) and (fields[field] is int or fields[field] is float)
+		if field != "name" and (number or typeof(value) == typeof(fields[field])):
+			ours[field] = value.duplicate(true) if value is Array or value is Dictionary else value
+	_changed(key, false)
+	return true
+
+
+func _number(from: Dictionary, field: String) -> float:  # perf-lint: allow untyped_array a decoded JSON object is untyped
+	var value: Variant = from.get(field, 0)
+	return float(value) if value is int or value is float else 0.0
+
+
+func _changed(key: StringName, stamped: bool = true) -> void:
+	if stamped:
+		accounts[key]["saved_at"] = int(Time.get_unix_time_from_system())
+
 	if store != null:
 		var saved: Variant = store.call("save_account", String(key), accounts[key])
 

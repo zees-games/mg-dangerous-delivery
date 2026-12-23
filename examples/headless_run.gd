@@ -1,11 +1,11 @@
-extends "res://examples/headless_run_sound.gd"
+extends "res://examples/headless_run_cloud.gd"
 
 ## The game, headless: documents, the road, the weather, the money, and trucks really driven.
 ##   godot --headless --path . res://examples/headless_run.tscn
 ## Counts sections entered against finished AND the checks: a script error aborts a section.
 
 const SECTIONS := 34
-const CHECKS := 290
+const CHECKS := 296
 
 
 func _ready() -> void:
@@ -326,7 +326,7 @@ func _test_bank() -> void:
 	add_child(again)
 	_check(again.money(&"p") == 200 and again.owns(&"p", &"flatbed") and again.upgrade_level(&"p", &"flatbed", "engine") == 1,
 		"all of it is there after a restart", "%d" % again.money(&"p"))
-	bank.queue_free()
+	_test_cloud_account(bank)
 	again.queue_free()
 	_finished_section()
 

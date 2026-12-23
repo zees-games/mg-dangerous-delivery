@@ -5,6 +5,7 @@ extends "dd_module_vote.gd"
 
 const DdNetBridge := preload("net/dd_net_bridge.gd")
 const DdBank := preload("dd_bank.gd")
+const DdCloudBank := preload("dd_cloud_bank.gd")
 const DdProgress := preload("dd_progress.gd")
 const DdMountains := preload("dd_mountains.gd")
 const DdAmbience := preload("dd_ambience.gd")
@@ -24,6 +25,9 @@ static var bank_file: String = "user://delivery_accounts.json"
 
 ## Drivers' numbers and achievements, or null when the server keeps none.
 var progress: DdProgress = null
+
+## Accounts on the GameSpice site, or null before the first signed-in driver's was read.
+var cloud_bank: DdCloudBank = null
 
 ## `dd_bots`, the old count, kept only as an alias that sets `bot_quota`. See [method _game_load].
 var _bots: GSConVar = null
@@ -111,6 +115,25 @@ func _game_board_fields(session: Object) -> Dictionary:
 		"money": int(acct.get("money", 0)), "deliveries": int(acct.get("deliveries", 0)),
 		"truck": str(truck.get("name", acct.get("truck", ""))),
 	}
+
+
+## GameSpice Game's cloud saves: each signed-in driver's account, beside this server's own store.
+func _cloud_save_slot() -> String:
+	return "account"
+
+
+func _cloud_save_loaded(session: GSClientSession, payload: Dictionary) -> void:  # perf-lint: allow untyped_array a decoded JSON object is untyped
+	var world := game as DdGame
+	if world == null:
+		return
+	if cloud_bank == null:
+		cloud_bank = DdCloudBank.new(world.bank, save_to_cloud)
+		roster.unseated.connect(func(gone: GSClientSession) -> void: cloud_bank.left(_account_key(gone), gone))
+	cloud_bank.arrived(_account_key(session), session, payload)
+
+
+func _account_key(session: GSClientSession) -> StringName:
+	return StringName("uid:%s" % session.uid())
 
 
 func _game_load() -> GSResult:
