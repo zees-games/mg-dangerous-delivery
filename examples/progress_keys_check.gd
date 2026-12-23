@@ -24,8 +24,16 @@ static func run(game: DdGame, progress: DdProgress) -> Array[String]:
 	session.identity = _Identity.new()
 	session.data["platform"] = _Platform.new()
 	var key := &"uid:acct-9001"
-	var _driver := game.join(key, "Keyed")
+	# The server's order: the seat is noted at admission, then the driver joins.
 	progress.note_session(key, session)
+	var _driver := game.join(key, "Keyed")
+	if progress.stats.session_info(&"plat-9001").is_empty():
+		bad.append("joining did not open a stats session: a driver with no delivery or fall files no row")
+	var bot_key := &"keys-check-bot"
+	var _bot := game.join(bot_key, "Stand-in", true)
+	if progress.stats.has_player(bot_key):
+		bad.append("a stand-in opened a stats session")
+	game.leave(bot_key)
 	progress.record(key, DdProgress.FALLS)
 	if progress.stats.has_player(key) or not progress.stats.has_player(&"plat-9001"):
 		bad.append("the stats session is not under the stable key")

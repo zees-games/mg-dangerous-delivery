@@ -203,8 +203,27 @@ func setup(world: DdGame, directory: String, report: bool) -> GSResult:
 	game.fell.connect(func(key: StringName, why: String) -> void:
 		if why != "respawn":
 			record(key, FALLS))
+	game.driver_joined.connect(_on_driver_joined)
 	game.driver_left.connect(leave)
 	return GSResult.success(self)
+
+
+## A seated person's stats session opens at once: one who never delivers or falls is still filed.
+func _on_driver_joined(key: StringName) -> void:
+	var driver: DdGame.Driver = game.drivers.get(key, null)
+
+	if stats != null and driver != null and not driver.is_bot:
+		_open_session(key, driver)
+
+
+func _open_session(key: StringName, driver: DdGame.Driver) -> void:
+	if stats.has_player(_stats_key(key)):
+		return
+
+	_load_baseline(key)
+	stats.begin(_stats_key(key), driver.name)
+	link.key_map[_stats_key(key)] = key
+	_begin(key)
 
 
 func _on_delivered(key: StringName, route_id: StringName, pay: int) -> void:
@@ -247,11 +266,7 @@ func record(key: StringName, stat: StringName, value: float = 1.0) -> void:
 	if stats == null or driver == null or driver.is_bot:
 		return
 
-	if not stats.has_player(_stats_key(key)):
-		_load_baseline(key)
-		stats.begin(_stats_key(key), driver.name)
-		link.key_map[_stats_key(key)] = key
-		_begin(key)
+	_open_session(key, driver)
 
 	var filed := stats.record(_stats_key(key), stat, value)
 
