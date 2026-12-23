@@ -37,6 +37,10 @@ texture={
 "detect_3d/compress_to": 0
 }
 
+[gamespice]
+
+maps/packs=PackedStringArray("gamemann/mg-dangerous-delivery-maps")
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"

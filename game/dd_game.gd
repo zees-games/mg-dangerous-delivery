@@ -42,7 +42,6 @@ func _ready() -> void:
 
 	if trucks == null:
 		trucks = DdTrucks.new()
-
 	if cargo == null:
 		cargo = DdCargo.new()
 
@@ -74,6 +73,7 @@ func _ready() -> void:
 		var wanted := StringName(config.mountain)
 		mountain_id = wanted if not DdMountains.by_id(wanted, maps).is_empty() else DdMountains.DEFAULT
 		var _read := load_directory(DdPaths.rebase("res://%s" % config.route_directory) if not config.route_directory.begins_with("res://") and not config.route_directory.begins_with("user://") else config.route_directory)
+		_follow_packs(load_directory, load_rotation)
 		build_routes()
 		var _rotation := load_rotation()
 

@@ -10,6 +10,12 @@ var rotation_file: GSMapRotationFile = null
 var _rot: GSMapRotation = null
 
 
+## With no server: the map packs' routes beside the shipped ones, and each downloaded later, joining the rotation (the
+## mountain being driven is not rebuilt). A server's module reads its own, and there is no pack host there.
+func _follow_packs(load_routes: Callable, reload_rotation: Callable) -> void:
+	GSGameMapPacks.follow(load_routes, "routes", reload_rotation)
+
+
 ## Switches to the rotation [param name] in maps.yml; an unknown one changes nothing.
 func switch_rotation(name: String) -> GSResult:
 	if rotation_file == null or not rotation_file.has_rotations():
