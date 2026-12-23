@@ -1,6 +1,6 @@
 extends RefCounted
 
-## F9 spawn editing for mg-dangerous-delivery: gs-game's [GSGameMapEditSpawns] over the lot's spawn line (one point, the first slot), per mountain. An edit moves the whole line with it and turns everybody who arrives. Nothing is stored on the game: the model is found by meta.
+## F9 spawn editing for mg-dangerous-delivery: gs-game's [GSGameMapEditSpawns] over the lot's spawn line (one point, the first slot), per mountain. An edit moves the whole line with it and turns everybody who arrives. The game holds no reference: a meta entry finds the model.
 
 const GAME_ID := "mg-dangerous-delivery"
 const META := &"spawn_model"
