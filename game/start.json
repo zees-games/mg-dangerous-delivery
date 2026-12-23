@@ -1,5 +1,8 @@
 {
     "id": "mg-dangerous-delivery",
     "name": "Dangerous Delivery",
-    "settings": "dangerous_delivery"
+    "settings": "dangerous_delivery",
+	"server_scene": "res://scenes/dd_server.tscn",
+	"module": "res://game/dd_module.gd",
+	"max_players": 16
 }
