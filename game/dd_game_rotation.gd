@@ -168,3 +168,16 @@ func _workshop_map(entry: GSContentEntry) -> Dictionary:
 
 	_workshop_docs[entry.key] = map
 	return map
+
+
+## The mountain this session was asked to open on (the start menu, a "Play map" link), or empty. By path:
+## a GameSpice Game without the reader asks for none.
+static func asked_start_map() -> StringName:
+	var path := "res://addons/gs_game/runtime/gs_game_start_options.gd"
+	return load(path).start_map() if ResourceLoader.exists(path) else &""
+
+
+## The start menu's mountain when this build has it, else the configured one.
+func opening_mountain() -> StringName:
+	var asked := asked_start_map()
+	return StringName(config.mountain) if DdMountains.by_id(asked, maps).is_empty() else asked  # perf-lint: allow alloc read once, at the start
