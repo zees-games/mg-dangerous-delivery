@@ -367,7 +367,12 @@ func _test_maps_are_documents() -> void:
 	file.store_string(JSON.stringify({"format": 1, "kind": "map", "id": "pack_map", "name": "From A Pack", "routes": ["dd_snowline"], "order": 90}))
 	file.close()
 	DirAccess.copy_absolute("res://routes/dd_snowline.json", pack.path_join("dd_snowline.json"))
+	game.start_mountain = &"pack_map"
+	game._opened_on = game.mountain_id
+	var early := game.take_start_mountain()
 	var read := game.load_directory(pack)
+	_check(not early and game.take_start_mountain() and game.mountain_id == &"pack_map" and game.route_order == ([&"dd_snowline"] as Array[StringName]) and not game.take_start_mountain(),
+		"a pack map the start menu asked for is moved to once its pack is here, and only once", "%s %s" % [game.mountain_id, game.route_order])
 	_check(read == 1 and not DdMountains.by_id(&"pack_map", game.maps).is_empty() and game.mountain_rows().any(func(r: Dictionary) -> bool: return r["id"] == "pack_map"),
 		"a map pack's routes/ brings its maps too, and they are on the M list", "%d routes" % read)
 	DirAccess.remove_absolute(pack.path_join("pack_map.json"))

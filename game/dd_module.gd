@@ -150,7 +150,7 @@ func _game_load() -> GSResult:
 	for root in await GSGameContent.map_dirs(server, "routes"):
 		delivered += world.load_directory(root)
 
-	if delivered > 0:
+	if delivered > 0 and not world.take_start_mountain():
 		world.build_routes()
 
 	# gs-game's "still loading": a driver behind their cover loses no load and counts no fall

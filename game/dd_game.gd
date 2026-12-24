@@ -70,10 +70,10 @@ func _ready() -> void:
 		var _linked := disasters.setup(self)
 
 	if authoritative:
-		var wanted := opening_mountain()
-		mountain_id = wanted if not DdMountains.by_id(wanted, maps).is_empty() else DdMountains.DEFAULT
 		var _read := load_directory(DdPaths.rebase("res://%s" % config.route_directory) if not config.route_directory.begins_with("res://") and not config.route_directory.begins_with("user://") else config.route_directory)
-		_follow_packs(load_directory, load_rotation)
+		_follow_packs(load_directory, load_rotation, set_mountain)
+		_open_mountain()
+		_select_mountain()
 		build_routes()
 		var _rotation := load_rotation()
 

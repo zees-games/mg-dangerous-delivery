@@ -8,12 +8,21 @@ var rotation_file: GSMapRotationFile = null
 # as documents, so a def per mountain is mirrored. Rebuilt on every ask: the mountains on offer
 # change with the routes a server holds, and a stale mirror would rotate yesterday's set.
 var _rot: GSMapRotation = null
+## The mountain the start menu asked for, while no pack has brought it yet, and the one opened on instead: a move
+## to any other since then outranks it.
+var start_mountain: StringName = &""
+var _opened_on: StringName = &""
+var _move: Callable = Callable()
 
 
 ## With no server: the map packs' routes beside the shipped ones, and each downloaded later, joining the rotation (the
 ## mountain being driven is not rebuilt). A server's module reads its own, and there is no pack host there.
-func _follow_packs(load_routes: Callable, reload_rotation: Callable) -> void:
-	GSGameMapPacks.follow(load_routes, "routes", reload_rotation)
+# hot-script: runs once when a session opens, never per tick
+func _follow_packs(load_routes: Callable, reload_rotation: Callable, move: Callable) -> void:
+	_move = move
+	GSGameMapPacks.follow(load_routes, "routes", func() -> void:
+		reload_rotation.call()  # perf-lint: allow dynamic_call once per pack downloaded
+		var _moved := take_start_mountain())
 
 
 ## Switches to the rotation [param name] in maps.yml; an unknown one changes nothing.
@@ -178,8 +187,33 @@ static func asked_start_map() -> StringName:
 	return load(path).start_map() if ResourceLoader.exists(path) else &""
 
 
-## The start menu's mountain when this build has it, else the configured one.
+## The start menu's mountain when this session has it and its routes, else the configured one.
 # hot-script: read when a session opens, never per tick
 func opening_mountain() -> StringName:
 	var asked := asked_start_map()
-	return StringName(config.mountain) if DdMountains.by_id(asked, maps).is_empty() else asked  # perf-lint: allow alloc read once, at the start
+	var mountain := DdMountains.by_id(asked, maps)
+	return StringName(config.mountain) if mountain.is_empty() or DdMountains.routes_of(mountain, library).is_empty() else asked  # perf-lint: allow alloc read once, at the start
+
+
+## Sets the mountain to open on. After the packs are read: the one asked for can be one of theirs.
+# hot-script: runs when a session opens, never per tick
+func _open_mountain() -> void:
+	var wanted := opening_mountain()
+	mountain_id = wanted if not DdMountains.by_id(wanted, maps).is_empty() else DdMountains.DEFAULT
+	_opened_on = mountain_id
+	start_mountain = asked_start_map()
+
+
+## Moves to [member start_mountain] once a pack has brought it with its routes, unless the mountain was changed or
+## somebody is already driving. True when the world was rebuilt on it.
+# hot-script: runs when a map pack is loaded, never per tick
+func take_start_mountain() -> bool:
+	if start_mountain == &"" or start_mountain == mountain_id or mountain_id != _opened_on:
+		return false
+	if DdMountains.by_id(start_mountain, maps).is_empty() or DdMountains.routes_of(DdMountains.by_id(start_mountain, maps), library).is_empty():
+		return false
+	for key: StringName in drivers:
+		if drivers[key].truck != null:
+			return false
+	var moved: GSResult = _move.call(start_mountain)  # perf-lint: allow dynamic_call once, when the pack asked for is loaded
+	return moved.ok and moved.value == true
