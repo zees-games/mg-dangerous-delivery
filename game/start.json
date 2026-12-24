@@ -11,10 +11,29 @@
 		{"id": "high_country", "name": "High Country", "detail": "The three hardest routes, from Snowline Pass up to the Devil's Spine."},
 		{"id": "long_haul", "name": "The Long Haul", "detail": "Every route, far apart across open country: a long drive from the lot to each gate."}
 	],
+	"modes": [
+		{"id": "delivery", "name": "Deliveries", "detail": "Take a load up the mountain, get it to the depot and spend the pay on better trucks."}
+	],
 	"options": [
 		{"key": "bot_quota", "label": "Bots", "type": "int", "default": 2, "min": 0, "max": 64, "step": 1, "only": "host"},
 		{"key": "bot_difficulty", "label": "Bot difficulty", "type": "choice", "default": "medium", "choices": [{"value": "easy", "label": "Easy"}, {"value": "medium", "label": "Medium"}, {"value": "hard", "label": "Hard"}, {"value": "nightmare", "label": "Nightmare"}], "only": "host"},
 		{"key": "dd_wind_strength", "label": "Wind strength", "type": "float", "default": 2.6, "min": 0, "max": 20, "step": 0.1},
-		{"key": "dd_wind_chaos", "label": "Wind gusts", "type": "float", "default": 0.3, "min": 0, "max": 3, "step": 0.05}
+		{"key": "dd_wind_chaos", "label": "Wind gusts", "type": "float", "default": 0.3, "min": 0, "max": 3, "step": 0.05},
+		{"key": "dd_weather_frequency", "label": "How often the weather turns", "type": "float", "default": 1.0, "min": 0, "max": 3, "step": 0.05, "only": "solo"},
+		{"key": "dd_storm_chance", "label": "Chance of storms", "type": "float", "default": 0.3, "min": 0, "max": 1, "step": 0.05, "only": "solo"},
+		{"key": "dd_fog_chance", "label": "Chance of fog", "type": "float", "default": 0.2, "min": 0, "max": 1, "step": 0.05, "only": "solo"},
+		{"key": "dd_weather_disasters", "label": "Weather disasters", "type": "bool", "default": true},
+		{"key": "dd_stage_hazards", "label": "Road hazards", "type": "bool", "default": true},
+		{"key": "dd_boulders_enabled", "label": "Falling rocks", "type": "bool", "default": true, "only": "solo"},
+		{"key": "dd_rocks", "label": "Falling rocks", "type": "bool", "default": true, "only": "host"},
+		{"key": "dd_trailers", "label": "Trailers", "type": "bool", "default": true},
+		{"key": "dd_levels_unlock_in_order", "label": "Routes unlock in order", "type": "bool", "default": true},
+		{"key": "dd_starting_money", "label": "Starting money", "type": "int", "default": 0, "min": 0, "max": 1000000, "step": 10, "description": "What a new player begins with."},
+		{"key": "dd_allow_restart", "label": "Players can restart a run", "type": "bool", "default": true},
+		{"key": "dd_allow_skip", "label": "Players can skip a stage", "type": "bool", "default": true, "only": "solo"},
+		{"key": "dd_skip", "label": "Players can skip a stage", "type": "bool", "default": true, "only": "host"},
+		{"key": "dd_collide", "label": "Trucks collide with each other", "type": "bool", "default": true, "only": "host"},
+		{"key": "dd_solo", "label": "Players can drive alone", "type": "bool", "default": true, "only": "host", "description": "A player driving alone neither sees nor hits the others."},
+		{"key": "dd_vote_minutes", "label": "Minutes before a map vote", "type": "int", "default": 15, "min": 0, "max": 360, "step": 1, "only": "host", "description": "0 for no vote on a timer."}
 	]
 }
