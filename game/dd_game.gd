@@ -70,7 +70,9 @@ func _ready() -> void:
 		var _linked := disasters.setup(self)
 
 	if authoritative:
-		var wanted := StringName(config.mountain)
+		var wanted := asked_start_map()
+		if DdMountains.by_id(wanted, maps).is_empty():
+			wanted = StringName(config.mountain)
 		mountain_id = wanted if not DdMountains.by_id(wanted, maps).is_empty() else DdMountains.DEFAULT
 		var _read := load_directory(DdPaths.rebase("res://%s" % config.route_directory) if not config.route_directory.begins_with("res://") and not config.route_directory.begins_with("user://") else config.route_directory)
 		_follow_packs(load_directory, load_rotation)
@@ -2466,3 +2468,10 @@ func describe_lines() -> PackedStringArray:
 		lines.append("  %-16s %s%s %s" % [driver.name, "bot " if driver.is_bot else "", "solo " if driver.solo else "", where])
 
 	return lines
+
+
+## The mountain this session was asked to open on (the start menu, a "Play map" link), or empty. By path:
+## a GameSpice Game without the reader asks for none.
+static func asked_start_map() -> StringName:
+	var path := "res://addons/gs_game/runtime/gs_game_start_options.gd"
+	return load(path).start_map() if ResourceLoader.exists(path) else &""
