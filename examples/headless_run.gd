@@ -5,7 +5,7 @@ extends "res://examples/headless_run_cloud.gd"
 ## Counts sections entered against finished AND the checks: a script error aborts a section.
 
 const SECTIONS := 34
-const CHECKS := 296
+const CHECKS := 297
 
 
 func _ready() -> void:
