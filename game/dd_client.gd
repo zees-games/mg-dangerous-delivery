@@ -44,9 +44,9 @@ func _ready() -> void:
 			if key == local_key:
 				_place_walker(_on_foot_transform()))
 		var _me := game.join(local_key, local_name)
+		_setup_solo_bots(local_key, local_name)
 
 	_make_camera()
-
 	_build_weather()
 
 	_step("Setting up the lot", 0.5)

@@ -277,3 +277,15 @@ static func light_profile() -> GSLightProfile:
 func _toy_sound(id: StringName, at: Vector3, strength: float) -> void:
 	if audio != null and audio.manager != null:
 		var _played := audio.manager.play_at(id, at, clampf(strength, 0.25, 1.0))
+
+
+## The stand-ins the start menu asked for in a match with no server. A server keeps its own with `bot_quota`.
+func _setup_solo_bots(key: StringName, name_text: String) -> void:
+	var path := "res://addons/gs_game/runtime/gs_game_start_options.gd"
+	if not ResourceLoader.exists(path):
+		return
+	var taken: Array[String] = [name_text]
+	for i in int(load(path).value("dd_bots", 0)):
+		var bot_name := GSBotNames.pick(taken, i)
+		taken.append(bot_name)
+		var _bot := game.join(StringName("%s_bot_%d" % [key, i]), bot_name, true)
