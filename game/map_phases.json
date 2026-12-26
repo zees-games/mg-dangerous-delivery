@@ -1,0 +1,12 @@
+{
+	"default": "alpha",
+	"maps": {
+		"gm_boreas": "alpha",
+		"gm_fork": "alpha",
+		"high_country": "beta",
+		"long_haul": "beta",
+		"low_country": "beta",
+		"range": "beta",
+		"rp_southside": "alpha"
+	}
+}
