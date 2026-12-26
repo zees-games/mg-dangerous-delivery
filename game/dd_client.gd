@@ -172,8 +172,7 @@ func _build_cover() -> void:
 ## mountains are laid and the player stands in the lot with the camera current. The cover
 ## ([method _build_cover]) knows the steps; the gate only decides when it goes.
 func _build_gate() -> void:
-	# Mountains are laid over many frames, a browser's several seconds; the gate must not give up
-	# and uncover half of them.
+	# Mountains lay over many frames (seconds in a browser): the gate must not uncover half of them.
 	gate.timeout_sec = 120.0
 	# Under a shell's cover (solo) a gate before gs-core v0.1.41 never lifts a cover it did not show.
 	gate.opened.connect(func() -> void:
@@ -1080,10 +1079,11 @@ func _on_foot_transform() -> Transform3D:
 
 
 ## Puts this player's walker at [param where], building it the first time.
-func _place_walker(where: Transform3D) -> void:
+func _place_walker(where: Transform3D) -> void:  # hot-script: wiring once per walker, not per tick
 	if walker == null:
 		walker = DdWalker.new()
 		add_child(walker)
+		if audio != null and audio.steps != null: audio.steps.local_body = walker
 		walker.setup(local_key, look_for(local_key), game.draws)
 
 	walker.visible = true

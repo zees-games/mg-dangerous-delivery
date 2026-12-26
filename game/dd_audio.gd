@@ -227,6 +227,7 @@ func setup() -> GSResult:
 	steps.name = "Footsteps"
 	steps.manager = manager
 	steps.default_surface = &"grass"
+	steps.default_gear = &"light"
 	# A walker's run (DdWalker's 7.5 m/s) is a full step; its walk (4.2) a lighter one.
 	steps.run_speed = 7.0
 	add_child(steps)
