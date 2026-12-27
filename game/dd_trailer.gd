@@ -29,6 +29,12 @@ var joint: Generic6DOFJoint3D = null
 var lead: float = 0.0
 var _wheels: Array[VehicleWheel3D] = []
 
+## Whether its drag, brakes and grip are worked in gs-sim's `GSSimTrailerRoll` when the library has it; read by
+## [method configure]. A trailer of a subclass runs its own script.
+static var native_roll := true
+## What works them: this trailer, or its native child (same methods).
+var roll: Node = self
+
 ## Parts, load and wheels that come off; null until [method configure] has built them.
 var breakage: GSVehicleBreakage = null
 var damage: GSVehicleDamage:
@@ -138,9 +144,9 @@ func configure(spec: Dictionary, truck_half_length: float, truck_width: float, d
 		add_child(stripe)
 
 	_build_breakage(spec, AABB(collider.position - shape.size * 0.5, shape.size), draws)
-
 	if draws and lead > 0.05:
 		_add_drawbar(lead)
+	_attach_roll()
 
 
 ## Hitches it to [param truck], both already in the tree and placed.
@@ -236,6 +242,20 @@ const BRAKE_DECEL := 5.0
 func set_grip(grip: float) -> void:
 	for wheel in _wheels:
 		wheel.wheel_friction_slip = 3.0 * grip
+
+
+func _attach_roll() -> void:
+	if not native_roll or get_script() != load("res://game/dd_trailer.gd") or not GSSim.has(&"trailer_roll"):
+		return
+
+	roll = ClassDB.instantiate(&"GSSimTrailerRoll")
+	roll.name = "Roll"
+	roll.call(&"configure", _wheels, ROLLING, DRAG_AREA, BRAKE_DECEL)
+	add_child(roll)
+	set_physics_process(false)
+	if not is_node_ready():
+		# Becoming ready turns it on again.
+		var _off := ready.connect(set_physics_process.bind(false), CONNECT_ONE_SHOT)
 
 
 ## Everything back on (a put-back).

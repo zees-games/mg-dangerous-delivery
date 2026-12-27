@@ -8,7 +8,7 @@ const DdRouteBase := preload("res://game/dd_route_base.gd")
 ## docs/comment-notes.md). With no library the native half is skipped; [code]GS_SIM_REQUIRE_NATIVE=1[/code] (CI)
 ## fails instead. godot --headless --path . res://examples/headless_native_traffic.tscn
 
-const SECTIONS := 4
+const SECTIONS := 5
 const MOUNTAINS: Array[StringName] = [&"range", &"low_country", &"high_country", &"long_haul"]
 const ASKS_PER_ROAD := 400
 const BOTS := 8
@@ -37,6 +37,7 @@ func _run() -> void:
 	_check(true, "GSSim.has(&\"road\")")
 	_finished += 1
 
+	await _test_decks()
 	var world := DdGame.new()
 	world.mountain_hazards = false
 	world.draws = false
@@ -52,6 +53,53 @@ func _run() -> void:
 
 func _require_env() -> String:
 	return OS.get_environment("GS_SIM_REQUIRE_NATIVE")
+
+
+## Two like decks under the same loads, one stepped by the script and one by the native child: sag, fall and return.
+func _test_decks() -> void:
+	_entered += 1
+	print("a bridge deck, native against script")
+	if not GSSim.has(&"bridge_decks"):
+		print("  this library has no bridge decks: skipped")
+		_check(_require_env() != "1", "the library has the bridge decks (GS_SIM_REQUIRE_NATIVE=1)")
+		_finished += 1
+		return
+	var points := PackedVector3Array([Vector3.ZERO, Vector3(0.0, 1.0, 20.0)])
+	var decks: Array[GSPropBridge] = []
+	for i in 2:
+		var deck := GSPropBridge.new()
+		deck.rating = 1.0
+		deck.restore_after = 1.0
+		add_child(deck)
+		deck.build(points[0], points[1], 6.0, null)
+		decks.append(deck)
+	var bridges: Array = [{"a": 0, "b": 1, "node": decks[1]}]
+	var native: Node = ClassDB.instantiate(&"GSSimBridgeDecks")
+	native.call(&"configure", GSPropBridge, bridges, points, 0.05)
+	add_child(native)
+	var differ := 0
+	var fell := false
+	var sent := 0
+	for t in 400:
+		await get_tree().physics_frame
+		var same := decks[0].sag == decks[1].sag and decks[0].state == decks[1].state
+		if not same or decks[0].get_node(^"Deck").global_transform != decks[1].get_node(^"Deck").global_transform:
+			differ += 1
+		fell = fell or not decks[1].is_standing()
+		sent += (native.call(&"bridge_changes") as Array).size()
+		var speed := 4.0 if t < 60 else 14.0
+		if t < 120:
+			native.call(&"bridge_report", Vector3(0.0, 0.5, 10.0), 12000.0, speed)
+			if decks[0].is_standing():
+				decks[0].report(GSPropBridge.strain(12000.0, speed))
+		decks[0].step(get_physics_process_delta_time())
+	_check(differ == 0, "both decks agree every tick", "%d of 400 ticks differ" % differ)
+	_check(fell and decks[1].is_standing(), "the native deck fell and came back")
+	_check(sent >= 3, "its moves were reported to send", "%d" % sent)
+	native.queue_free()
+	for deck in decks:
+		deck.queue_free()
+	_finished += 1
 
 
 func _test_parity(world: DdGame) -> void:
