@@ -281,7 +281,7 @@ func _toy_sound(id: StringName, at: Vector3, strength: float) -> void:
 
 
 ## The stand-ins asked for: [member offline_bots], else the start menu's.
-# hot-script: launch time only, reads the start choice
+# hot-script: hook launch time only, reads the start choice
 func _wanted_bots() -> int:
 	if offline_bots >= 0:
 		return offline_bots
