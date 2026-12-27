@@ -3,6 +3,7 @@ extends "dd_module_vote.gd"
 ## This game, as a module a dedicated server loads, over gs-game: the netcode's numbers, cvars, commands, stand-ins, and where the money is kept.
 ## No `class_name`: a module delivered inside a gs-cloud pack cannot have one.
 
+const DdSimHost := preload("dd_sim_host.gd")
 const DdNetBridge := preload("net/dd_net_bridge.gd")
 const DdBank := preload("dd_bank.gd")
 const DdCloudBank := preload("dd_cloud_bank.gd")
@@ -296,6 +297,8 @@ func _bind_config(world: DdGame) -> GSResult:
 		return GSResult.success(null)
 	workbench = GSGameWorkbench.new()
 	workbench.name = "Workbench"
+	if DdSimHost.is_server_child():
+		DdSimHost.configure_child_workbench(workbench)
 	workbench.lazy_panel = true
 	workbench.dedicated = DisplayServer.get_name() == "headless"
 	workbench.listen_host_fn = func() -> bool: return DisplayServer.get_name() != "headless"

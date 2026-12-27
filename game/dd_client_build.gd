@@ -22,6 +22,7 @@ func _build_platform() -> void:
 	platform.capture_pointer = false
 	# The staged screen is the gate's cover (null keeps the stock one when not staged).
 	platform.cover = loading
+	DdSimHost.link_client(platform, _sim_host, force_offline)
 	add_child(platform)
 	link = platform.link
 	_offline = platform.offline
@@ -279,13 +280,21 @@ func _toy_sound(id: StringName, at: Vector3, strength: float) -> void:
 		var _played := audio.manager.play_at(id, at, clampf(strength, 0.25, 1.0))
 
 
-## The stand-ins the start menu asked for in a match with no server. A server keeps its own with `bot_quota`.
+## The stand-ins asked for: [member offline_bots], else the start menu's.
+func _wanted_bots() -> int:
+	if offline_bots >= 0:
+		return offline_bots
+	var path := "res://addons/gs_game/runtime/gs_game_start_options.gd"
+	return int(load(path).value("dd_bots", 0)) if ResourceLoader.exists(path) else 0
+
+
+## The stand-ins of a match with no server. A server keeps its own with `bot_quota`.
 func _setup_solo_bots(key: StringName, name_text: String) -> void:
 	var path := "res://addons/gs_game/runtime/gs_game_start_options.gd"
 	if not ResourceLoader.exists(path):
 		return
 	var taken: Array[String] = [name_text]
-	for i in int(load(path).value("dd_bots", 0)):
+	for i in _wanted_bots():
 		var bot_name := GSBotNames.pick(taken, i)
 		taken.append(bot_name)
 		var _bot := game.join(StringName("%s_bot_%d" % [key, i]), bot_name, true)

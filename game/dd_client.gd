@@ -9,6 +9,11 @@ extends "dd_client_camera.gd"
 const LINK_SERVICE := &"gs_client_link"
 
 func _ready() -> void:
+	# Solo's server tick runs in a second process; this client then joins it like any server.
+	var host := DdSimHost.new()
+	if await host.run_client(self, host.server_args(_wanted_bots())):
+		return
+	_sim_host = host if host.up else null
 	DdLoad.begin()
 	# First, before anything is drawn or awaited: the world arrives after this node is in the tree.
 	_build_cover()
@@ -315,7 +320,7 @@ func _build_netcode() -> GSResult:
 	# Before the seal and in the server's order (after the bridge), or the actions stay local.
 	GSLog.result(CHANNEL, "avatar action message", GSGameAvatarActionMessage.register(net))
 	# The server's order again (after the avatar frame): the remote workbench's frame.
-	workbench_remote = GSGameWorkbenchRemoteClient.attach(net)
+	workbench_remote = DdSimHost.remote_client(net, _sim_host)
 	net.messages.seal()
 	_follow_view_rule()
 

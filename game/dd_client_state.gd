@@ -2,6 +2,7 @@ extends Node3D
 
 ## The state and preloads of dd_client.gd, split out to keep each script under the size gate.
 
+const DdSimHost := preload("dd_sim_host.gd")
 const DdSeatedActions := preload("dd_seated_actions.gd")
 const DdPaths := preload("dd_paths.gd")
 const DdBindings := preload("dd_bindings.gd")
@@ -32,6 +33,8 @@ const SPARK_EVERY_MS := 90
 var _spark_at: Dictionary = {}
 
 ## Who this player is in [member game].
+## Plays in process with no server, whatever linked this shell; the suites set it.
+@export var force_offline: bool = false
 @export var local_key: StringName = &"you"
 @export var local_name: String = "Driver"
 
@@ -123,6 +126,10 @@ var board: GSMenuScoreboard = null
 ## browser flush. The pointer stays this client's ([method pointer_mode]), so its
 ## [member GSGameClient.capture_pointer] is off.
 var platform: GSGameClient = null
+## The solo server process, null when this client is its own authority or on a server.
+var _sim_host: DdSimHost = null
+## Stand-ins for a solo game; -1 takes the start menu's choice.
+var offline_bots := -1
 
 ## When this client started, for an offline board's "time".
 var _started_msec: int = Time.get_ticks_msec()
