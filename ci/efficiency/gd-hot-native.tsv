@@ -85,7 +85,6 @@ game/dd_client.gd::_listen_for_rock::hot_gdscript	5
 game/dd_client.gd::_look_position::hot_gdscript	8
 game/dd_client.gd::_net_of::hot_gdscript	1
 game/dd_client.gd::_physics_process::hot_gdscript	18
-game/dd_client.gd::_place_walker::hot_gdscript	8
 game/dd_client.gd::_present_effects::hot_gdscript	7
 game/dd_client.gd::_present_walkers::hot_gdscript	29
 game/dd_client.gd::_process::hot_gdscript	52
@@ -285,7 +284,6 @@ game/dd_game_damage.gd::drop_crate::hot_gdscript	8
 game/dd_game_flashlight.gd::_start_flashlight::hot_gdscript	4
 game/dd_game_flashlight.gd::flashlight_conf::hot_gdscript	5
 game/dd_game_flashlight.gd::toggle_flashlight::hot_gdscript	8
-game/dd_game_rotation.gd::_follow_packs::hot_gdscript	1
 game/dd_game_rotation.gd::_rotation_mirror::hot_gdscript	10
 game/dd_game_rotation.gd::_workshop_map::hot_gdscript	22
 game/dd_game_rotation.gd::in_rotation::hot_gdscript	4
@@ -697,19 +695,6 @@ game/net/dd_net_bridge_trailer.gd::_vec3_map::hot_gdscript	6
 game/net/dd_net_bridge_who.gd::dress::hot_gdscript	10
 game/net/dd_net_bridge_who.gd::rename::hot_gdscript	7
 game/net/dd_net_bridge_who.gd::session_of_key::hot_gdscript	4
-game/net/dd_net_link.gd::_live::hot_gdscript	11
-game/net/dd_net_link.gd::_net_client_input::hot_gdscript	3
-game/net/dd_net_link.gd::_net_event::hot_gdscript	3
-game/net/dd_net_link.gd::_net_request::hot_gdscript	3
-game/net/dd_net_link.gd::_net_snapshot::hot_gdscript	3
-game/net/dd_net_link.gd::_net_voice::hot_gdscript	3
-game/net/dd_net_link.gd::deliver::hot_gdscript	18
-game/net/dd_net_link.gd::send_chat::hot_gdscript	2
-game/net/dd_net_link.gd::send_event::hot_gdscript	9
-game/net/dd_net_link.gd::send_input::hot_gdscript	7
-game/net/dd_net_link.gd::send_request::hot_gdscript	7
-game/net/dd_net_link.gd::send_snapshot::hot_gdscript	9
-game/net/dd_net_link.gd::send_voice::hot_gdscript	10
 game/net/dd_request.gd::_read::hot_gdscript	2
 game/net/dd_request.gd::_type_name::hot_gdscript	1
 game/net/dd_request.gd::_validate::hot_gdscript	3
