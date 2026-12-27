@@ -1,0 +1,8 @@
+# gd-native-strict
+# Baselines only shrink: scripts/<gate> --update lowers or drops entries and refuses to add.
+game/dd_client.gd::_place_walker::unported_gdscript	9
+game/dd_game_rotation.gd::_follow_packs::unported_gdscript	4
+game/dd_game_rotation.gd::_open_mountain::unported_gdscript	4
+game/dd_game_rotation.gd::asked_start_map::unported_gdscript	2
+game/dd_game_rotation.gd::opening_mountain::unported_gdscript	3
+game/dd_game_rotation.gd::take_start_mountain::unported_gdscript	9

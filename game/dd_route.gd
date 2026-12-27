@@ -36,6 +36,7 @@ func clear() -> void:
 	gravel = []
 	traffic = []
 	bridges = []
+	decks = self
 	washouts = []
 	ledges = []
 	broken = []

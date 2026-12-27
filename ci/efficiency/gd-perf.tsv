@@ -97,7 +97,6 @@ game/dd_client.gd::board_snapshot::dynamic_call	1
 game/dd_client.gd::board_snapshot::string_build	2
 game/dd_client.gd::board_snapshot::untyped_array	3
 game/dd_client.gd::board_snapshot::untyped_var	1
-game/dd_client.gd::look_of::string_build	1
 game/dd_client.gd::new_chat::alloc	2
 game/dd_client.gd::use_action::dynamic_call	1
 game/dd_client.gd::use_action::string_build	1
@@ -656,14 +655,5 @@ game/net/dd_net_bridge_trailer.gd::_trailer_state::untyped_array	1
 game/net/dd_net_bridge_trailer.gd::_vec3_map::alloc	1
 game/net/dd_net_bridge_trailer.gd::_vec3_map::string_build	1
 game/net/dd_net_bridge_trailer.gd::_vec3_map::untyped_array	1
-game/net/dd_net_link.gd::_live::alloc	1
-game/net/dd_net_link.gd::_live::string_build	1
 game/net/dd_net_link.gd::attached_to::untyped_var	1
-game/net/dd_net_link.gd::describe::untyped_array	1
-game/net/dd_net_link.gd::send_chat::untyped_array	1
-game/net/dd_net_link.gd::send_event::dynamic_call	1
-game/net/dd_net_link.gd::send_input::dynamic_call	1
-game/net/dd_net_link.gd::send_request::dynamic_call	1
-game/net/dd_net_link.gd::send_snapshot::dynamic_call	1
-game/net/dd_net_link.gd::send_voice::dynamic_call	1
 game/net/dd_request.gd::_validate::string_build	1

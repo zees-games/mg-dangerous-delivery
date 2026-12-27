@@ -3,6 +3,12 @@ const DdFord := preload("dd_ford.gd")
 
 ## A route's bridges and fords: the decks laid over each gap, what a truck puts on them, and what the server and the mirrors say of them.
 
+## Whether the decks are worked in gs-sim's `GSSimBridgeDecks` when the library has it; read as a route is built. A deck of a
+## subclass of `GSPropBridge` runs its own script either way.
+static var native_decks := true
+## What works the decks: this route, or its native child (same methods).
+var decks: Node = self
+
 
 func _build_bridges() -> void:
 	for entry: Dictionary in bridges:
@@ -14,6 +20,21 @@ func _build_bridges() -> void:
 			DdFord.crumble(self, a, b, width, _rock_material())
 	set_notify_transform(true)
 	_lay_bridges()
+	_attach_decks()
+
+
+func _attach_decks() -> void:
+	var native := native_decks and not bridges.is_empty() and GSSim.has(&"bridge_decks")
+	set_physics_process(not native)
+
+	if native:
+		decks = ClassDB.instantiate(&"GSSimBridgeDecks")
+		decks.name = "BridgeDecks"
+		decks.call(&"configure", load("res://addons/gs_props/runtime/gs_prop_bridge.gd"), bridges, points, SAG_STEP)
+		add_child(decks)
+		if not is_node_ready():
+			# Becoming ready turns it on again.
+			var _off := ready.connect(set_physics_process.bind(false), CONNECT_ONE_SHOT)
 
 
 ## The decks work in world space, so they are laid again whenever the route is moved.
