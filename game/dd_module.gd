@@ -297,8 +297,7 @@ func _bind_config(world: DdGame) -> GSResult:
 		return GSResult.success(null)
 	workbench = GSGameWorkbench.new()
 	workbench.name = "Workbench"
-	if DdSimHost.is_server_child():
-		DdSimHost.configure_child_workbench(workbench)
+	DdSimHost.configure_child_workbench(workbench)
 	workbench.lazy_panel = true
 	workbench.dedicated = DisplayServer.get_name() == "headless"
 	workbench.listen_host_fn = func() -> bool: return DisplayServer.get_name() != "headless"

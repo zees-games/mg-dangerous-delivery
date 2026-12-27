@@ -9,7 +9,6 @@ extends "dd_client_camera.gd"
 const LINK_SERVICE := &"gs_client_link"
 
 func _ready() -> void:
-	# Solo's server tick runs in a second process; this client then joins it like any server.
 	var host := DdSimHost.new()
 	if await host.run_client(self, host.server_args(_wanted_bots())):
 		return
@@ -26,18 +25,14 @@ func _ready() -> void:
 	var layer := CanvasLayer.new()
 	layer.name = "UI"
 	add_child(layer)
-
 	if staged_load:
 		loading.set_step("Starting" if _offline else "Connecting", 0.02)
 		# One frame to paint it before the first piece of work, which is the part that is slow.
 		await get_tree().process_frame
-
 	_build_environment()
 	DdLoad.mark("environment")
-
 	_make_world()
 	_step("Building the world" if _offline else "Waiting for the server", 0.1 if _offline else 0.15)
-
 	if staged_load and _offline:
 		await get_tree().process_frame
 
