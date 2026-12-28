@@ -532,11 +532,6 @@ func slosh_offset() -> Vector2:
 	return _slosh
 
 
-## Pushes the truck sideways at [param accel] m/s² (signed: + is the road's right).
-func push(direction: Vector3, accel: float) -> void:
-	apply_central_force(direction * accel * mass * wind_scale)
-
-
 func forward_speed() -> float:
 	return -global_basis.z.dot(linear_velocity)
 

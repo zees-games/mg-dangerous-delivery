@@ -390,36 +390,6 @@ func _place_ground_hazards(index: int, seg: Dictionary, start: float, length_m: 
 		})
 
 
-## Whether [param position] (route-local) is on a patch of black ice.
-func on_ice(position: Vector3, hint: int = -1) -> bool:
-	if ice.is_empty():
-		return false
-
-	var d := distance_at(position, hint)
-	var lateral := lateral_at(position, hint)
-
-	for patch: Dictionary in ice:
-		if absf(d - float(patch["d"])) <= float(patch["length"]) * 0.5 \
-				and absf(lateral - float(patch["lateral"])) <= float(patch["width"]) * 0.5:
-			return true
-
-	return false
-
-
-## Whether [param position] (route-local) is on loose gravel.
-func on_gravel(position: Vector3, hint: int = -1) -> bool:
-	if gravel.is_empty():
-		return false
-
-	var d := distance_at(position, hint)
-
-	for patch: Dictionary in gravel:
-		if absf(d - float(patch["d"])) <= float(patch["length"]) * 0.5:
-			return true
-
-	return false
-
-
 ## Everything along the road a driver has to deal with, in order: [code]{"d", "kind"}[/code] for
 ## rock, ice, debris, roadworks, gravel, oncoming traffic, a narrowing and a hairpin. What the lot
 ## counts and a suite measures the gaps between.

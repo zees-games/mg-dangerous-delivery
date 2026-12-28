@@ -33,27 +33,6 @@ static func at(seed_value: int, zone_id: String, zone: Dictionary, tick: int, ti
 	return {"sky": sky, "wind": windy or storm, "storm": storm, "fog": fog}
 
 
-static var _gust_keys: Dictionary = {}
-
-
-## The zone id [method gust] hashes for a route's zone, built once instead of a string per frame.
-static func gust_key(route_id: Variant, zone: String) -> String:
-	var per_route: Dictionary = _gust_keys.get_or_add(route_id, {})
-	if not per_route.has(zone):
-		per_route[zone] = "%s|%s" % [route_id, zone]
-	return per_route[zone]
-
-
-## The wind's side force at [param tick], from -1 to 1: a slow swell with gusts on it. Which
-## way it blows is the zone's, from the hash, so a pass blows the same way for everybody.
-static func gust(seed_value: int, zone_id: String, tick: int, tick_rate: int) -> float:
-	var t := float(tick) / float(maxi(tick_rate, 1))
-	var direction := 1.0 if _roll(seed_value, zone_id, 0, 4) < 0.5 else -1.0
-	var swell := 0.55 + 0.45 * sin(t * 0.35 + _roll(seed_value, zone_id, 0, 5) * TAU)
-	var gusts := maxf(sin(t * 1.7) * sin(t * 0.61 + 1.3), 0.0)
-	return direction * clampf(swell * 0.6 + gusts * 0.8, 0.0, 1.0)
-
-
 ## A number in [0, 1) from the inputs alone. The same on every machine and every run.
 static func _roll(seed_value: int, zone_id: String, period: int, salt: int) -> float:
 	return unit("%d|%s|%d|%d" % [seed_value, zone_id, period, salt])
@@ -64,16 +43,6 @@ static func _roll(seed_value: int, zone_id: String, period: int, salt: int) -> f
 ## MD5 is the same on every platform.
 static func unit(text: String) -> float:
 	return float(text.md5_text().substr(0, 8).hex_to_int()) / 4294967296.0
-
-
-## Grip on a road under [param weather], from the configuration's multipliers.
-static func grip(weather: Dictionary, snow_grip: float, rain_grip: float, storm_grip: float = 1.0) -> float:
-	match int(weather.get("sky", CLEAR)):
-		SNOW:
-			return snow_grip
-		RAIN:
-			return rain_grip * (storm_grip if bool(weather.get("storm", false)) else 1.0)
-	return 1.0
 
 
 ## One word for a sky as an operator types it: clear, rain, snow, storm, fog.

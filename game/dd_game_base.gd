@@ -254,6 +254,9 @@ var forced_weather: Dictionary = {}
 ## `linked()` is false otherwise and the game plays on without it. Built in [method _ready].
 var disasters: DdDisasters = null
 
+## gs-sim's [code]GSSimRoadConditions[/code]: what the sky and the road under it do to a truck a tick. Null on a client.
+var road_conditions: RefCounted = null
+
 ## Live boulders: RigidBody3D -> {"route", "born"}.
 var boulders: Dictionary = {}
 

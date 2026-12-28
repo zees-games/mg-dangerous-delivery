@@ -67,7 +67,7 @@ game/dd_client.gd::_act::alloc	2
 game/dd_client.gd::_act::untyped_array	1
 game/dd_client.gd::_connect_offline_feedback::alloc	1
 game/dd_client.gd::_connect_offline_feedback::string_build	2
-game/dd_client.gd::_drive_audio::alloc	2
+game/dd_client.gd::_drive_audio::alloc	1
 game/dd_client.gd::_drive_audio::untyped_array	1
 game/dd_client.gd::_follow_view_rule::dynamic_call	2
 game/dd_client.gd::_follow_walker::singleton_lookup	1
@@ -83,9 +83,9 @@ game/dd_client.gd::_seat_driver::node_lookup	1
 game/dd_client.gd::_seat_driver::untyped_array	1
 game/dd_client.gd::_speed_of::node_lookup	1
 game/dd_client.gd::_speed_of_truck::dynamic_call	1
-game/dd_client.gd::_trip_facts::alloc	7
+game/dd_client.gd::_trip_facts::alloc	6
 game/dd_client.gd::_trip_facts::dynamic_call	3
-game/dd_client.gd::_trip_facts::string_build	3
+game/dd_client.gd::_trip_facts::string_build	2
 game/dd_client.gd::_trip_facts::untyped_array	2
 game/dd_client.gd::_where_on_foot::string_build	1
 game/dd_client.gd::_wire_board::alloc	7
@@ -117,7 +117,6 @@ game/dd_client_flashlight.gd::_flash_beam::alloc	2
 game/dd_client_flashlight.gd::_flash_beam::untyped_array	1
 game/dd_client_flashlight.gd::_present_flashlights::alloc	2
 game/dd_client_state.gd::<members>::untyped_array	1
-game/dd_client_state.gd::_set_weather::untyped_array	1
 game/dd_client_state.gd::_spray::dynamic_call	2
 game/dd_client_state.gd::_spray::node_lookup	1
 game/dd_client_state.gd::_spray::untyped_array	1
@@ -187,7 +186,7 @@ game/dd_game.gd::_refresh_weather::dynamic_call	2
 game/dd_game.gd::_refresh_weather::emit_in_loop	1
 game/dd_game.gd::_refresh_weather::string_build	1
 game/dd_game.gd::_refresh_weather::untyped_array	2
-game/dd_game.gd::_road_conditions::dynamic_call	2
+game/dd_game.gd::_road_conditions::dynamic_call	1
 game/dd_game.gd::_road_line::alloc	4
 game/dd_game.gd::_select_mountain::alloc	3
 game/dd_game.gd::_select_mountain::untyped_array	3
@@ -560,18 +559,11 @@ game/dd_vote.gd::_describe_extra::alloc	1
 game/dd_vote.gd::_describe_extra::untyped_array	1
 game/dd_vote.gd::_rules::alloc	1
 game/dd_walker.gd::describe::untyped_array	1
-game/dd_weather.gd::<members>::untyped_array	1
 game/dd_weather.gd::_roll::string_build	1
 game/dd_weather.gd::at::alloc	2
 game/dd_weather.gd::at::untyped_array	1
-game/dd_weather.gd::doc_for::alloc	3
-game/dd_weather.gd::doc_for::untyped_array	1
 game/dd_weather.gd::forced_from::alloc	6
 game/dd_weather.gd::forced_from::untyped_array	1
-game/dd_weather.gd::grip::untyped_array	1
-game/dd_weather.gd::gust_key::alloc	1
-game/dd_weather.gd::gust_key::string_build	1
-game/dd_weather.gd::gust_key::untyped_array	1
 game/dd_weather.gd::sky_name::alloc	1
 game/net/dd_event.gd::_validate::string_build	1
 game/net/dd_events.gd::ask_name::string_build	1

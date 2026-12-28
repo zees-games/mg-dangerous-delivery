@@ -1,11 +1,11 @@
-extends "res://examples/headless_run_cloud.gd"
+extends "res://examples/headless_run_weather.gd"
 
 ## The game, headless: documents, the road, the weather, the money, and trucks really driven.
 ##   godot --headless --path . res://examples/headless_run.tscn
 ## Counts sections entered against finished AND the checks: a script error aborts a section.
 
 const SECTIONS := 34
-const CHECKS := 297
+const CHECKS := 299
 
 
 func _ready() -> void:
@@ -231,58 +231,6 @@ func _test_mountain() -> void:
 	_check(cliffs[0] > 50 and cliffs[1] >= cliffs[0] * 9 / 10, "behind nine cliffs in ten it stands above the wall's top", "%d of %d" % [cliffs[1], cliffs[0]])
 	_check(overhangs.is_empty(), "and no cliff's top hangs over another stretch of road", "%d: %s" % [overhangs.size(), ", ".join(overhangs.slice(0, 3))])
 	_check(crowded.is_empty() and same, "its trees keep off the road, and every machine raises the same mountain", "%d: %s" % [crowded.size(), ", ".join(crowded.slice(0, 3))])
-	_finished_section()
-
-
-func _test_weather() -> void:
-	_section("the weather")
-	var zone := {"snow": 0.5, "rain": 0.5, "wind": 0.5}
-	var a := DdWeather.at(9, "r|z", zone, 12345, 60)
-	var b := DdWeather.at(9, "r|z", zone, 12345, 60)
-	_check(a == b, "the same seed, zone and tick give the same sky")
-
-	var skies := {}
-	for period in 40:
-		skies[int(DdWeather.at(9, "r|z", zone, int(period * DdWeather.PERIOD_SECONDS * 60.0), 60)["sky"])] = true
-	_check(skies.size() == 3, "over forty periods a mixed zone is clear, wet and snowy", str(skies.keys()))
-	_check(int(DdWeather.at(9, "r|z", zone, 0, 60, 0.0)["sky"]) == DdWeather.CLEAR, "a frequency of 0 is a clear sky")
-	_check(DdWeather.grip({"sky": DdWeather.SNOW}, 0.4, 0.7) == 0.4 and DdWeather.grip({"sky": DdWeather.CLEAR}, 0.4, 0.7) == 1.0,
-		"snow and dry grip are the configuration's")
-	var gusts := PackedFloat32Array()
-	for t in 600:
-		gusts.append(DdWeather.gust(9, "r|z", t * 10, 60))
-	_check(is_equal_approx(gusts[0], DdWeather.gust(9, "r|z", 0, 60)) and absf(gusts[0]) <= 1.0, "a gust is a pure function of the tick, within 1")
-
-	var drawer: RefCounted = ClassDB.instantiate(&"GSSimZoneWeather")
-	var drawn_ok := (drawer.call(&"document", {"sky": DdWeather.CLEAR}, 0.018) as Dictionary).is_empty()
-	for w: Dictionary in [{"sky": DdWeather.RAIN}, {"sky": DdWeather.SNOW, "wind": true}, {"sky": DdWeather.RAIN, "storm": true, "wind": true}, {"sky": DdWeather.CLEAR, "fog": true}]:
-		drawn_ok = drawn_ok and GSWeatherDoc.parse(drawer.call(&"document", w, 0.018)).ok
-	_check(drawn_ok, "every sky is drawn from a GSWeatherDoc that parses, and a clear one from none")
-	# Extreme weather: a storm is rain that came up again, so it is always wet and windy.
-	var wet := {"snow": 0.0, "rain": 1.0, "wind": 0.0}
-	var storms := 0
-	var fogs := 0
-	var every_storm_wet := true
-	for period in 60:
-		var t := int(period * DdWeather.PERIOD_SECONDS * 60.0)
-		var sky := DdWeather.at(4, "r|wet", wet, t, 60, 1.0, 0.5, 0.5)
-		storms += int(bool(sky["storm"]))
-		fogs += int(bool(sky["fog"]))
-		if bool(sky["storm"]) and not (int(sky["sky"]) == DdWeather.RAIN and bool(sky["wind"])):
-			every_storm_wet = false
-	_check(storms > 10 and storms < 50 and every_storm_wet, "half the rain periods are storms, and every storm is wet and windy", "%d of 60" % storms)
-	_check(fogs > 10 and fogs < 50, "and about half the periods are fog", "%d of 60" % fogs)
-	_check(DdWeather.at(4, "r|wet", wet, 0, 60, 1.0) == DdWeather.at(4, "r|wet", wet, 0, 60, 1.0, 0.0, 0.0) and not bool(DdWeather.at(4, "r|wet", wet, 0, 60, 1.0)["storm"]),
-		"with no chance given there are no storms and no fog, so an old caller's sky is unchanged")
-	var none := DdWeather.at(4, "r|wet", wet, 0, 60, 0.0, 1.0, 1.0)
-	_check(not bool(none["storm"]) and not bool(none["fog"]), "a frequency of 0 clears storms and fog too")
-	_check(DdWeather.grip({"sky": DdWeather.RAIN, "storm": true}, 0.4, 0.7, 0.8) < DdWeather.grip({"sky": DdWeather.RAIN}, 0.4, 0.7, 0.8),
-		"a storm road holds less than a wet one")
-	var trip := DdTrip.new()
-	var storm := DdWeather.forced_from("storm")
-	_check(trip.meet("z", storm, 0.5, 0.25, 0.3, 0.4, 0.2) and trip.chaos_units > 0.9 and not trip.meet("z", storm, 0.5, 0.25, 0.3, 0.4, 0.2),
-		"a storm is paid once, rain, wind and its own chaos", "%.2f" % trip.chaos_units)
-	_check(DdWeather.forced_from("fog")["fog"] and DdWeather.forced_from("hail").is_empty(), "an operator can ask for fog and storm, not hail")
 	_finished_section()
 
 
@@ -835,29 +783,6 @@ func _test_pay() -> void:
 	_check(trip.pay_now(c) < int(round(expected / 0.8)), "a skip costs")
 	_check(trip.meet("z", {"sky": DdWeather.SNOW, "wind": true}, 0.5, 0.25, 0.3) and not trip.meet("z", {"sky": DdWeather.SNOW, "wind": true}, 0.5, 0.25, 0.3),
 		"a zone's weather is paid once")
-	_finished_section()
-
-
-func _test_ice_and_debris() -> void:
-	_section("black ice and fallen rock")
-	var road: DdRoute = game.routes[&"dd_snowline"]
-	_check(road.ice.size() == 3 and road.debris.size() == 1, "the document's patches and piles are laid", "%d ice, %d debris" % [road.ice.size(), road.debris.size()])
-	var patch: Dictionary = road.ice[0]
-	var on := road.transform_at(float(patch["d"]), 0.5).origin + road.transform_at(float(patch["d"]), 0.0).basis.x * float(patch["lateral"])
-	_check(road.on_ice(on) and not road.on_ice(road.transform_at(float(patch["d"]) + 40.0, 0.5).origin), "a truck on a patch is on ice, and one past it is not")
-	var pile: Dictionary = road.debris[0]
-	var lane := 0.0
-	var waypoints := road.route_points(0.0, 8.0)
-	for p in waypoints:
-		var d := road.distance_at(p)
-		if absf(d - float(pile["d"])) < 8.0:
-			lane = road.lateral_at(p)
-	_check(lane != 0.0 and signf(lane) != signf(float(pile["lateral"])), "a stand-in's route goes round a pile, in the other lane", "%.1f vs %.1f" % [lane, float(pile["lateral"])])
-	var fresh := DdRoute.new()
-	add_child(fresh)
-	var _b := fresh.build(road.doc)
-	_check(fresh.ice == road.ice and fresh.debris == road.debris, "and every machine lays them in the same places")
-	fresh.queue_free()
 	_finished_section()
 
 

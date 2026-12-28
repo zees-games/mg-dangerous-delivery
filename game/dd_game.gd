@@ -69,6 +69,13 @@ func _ready() -> void:
 		add_child(disasters)
 		var _linked := disasters.setup(self)
 
+	if authoritative and road_conditions == null:
+		if GSSim.has(&"road_conditions"):
+			road_conditions = ClassDB.instantiate(&"GSSimRoadConditions")
+			road_conditions.call(&"configure", self)
+		else:
+			GSLog.error(CHANNEL, "no road conditions: gs-sim's library is missing or older than level 234")
+
 	if authoritative:
 		var _read := load_directory(DdPaths.rebase("res://%s" % config.route_directory) if not config.route_directory.begins_with("res://") and not config.route_directory.begins_with("user://") else config.route_directory)
 		_follow_packs(load_directory, load_rotation, set_mountain)
@@ -1727,51 +1734,12 @@ func _stuck_fall(driver: Driver, truck: DdTruck, trip: DdTrip, delta: float) -> 
 	return false
 
 
-## Weather, ice, gravel, bridges and wind on one driver's truck, and the chaos each is paid for.
+## Weather, ice, gravel, bridges and wind on one driver's truck, and the chaos each is paid for: gs-sim's
+## [code]GSSimRoadConditions[/code], which calls [method DdTrip.meet] once for a sky the trip has not met.
+# native-twin: GSSimRoadConditions.step
 func _road_conditions(driver: Driver, road: DdRoute, local: Vector3, delta: float) -> void:
-	var trip: DdTrip = driver.trip
-	var truck: DdTruck = driver.truck
-	# Weather: grip, wind, and the chaos it is paid for.
-	var zone := road.zone_at(trip.distance)
-	var sky := _sky(trip.route_id, zone)
-	var grip := DdWeather.grip(sky, config.snow_grip, config.rain_grip, config.storm_grip)
-
-	if road.on_ice(local, trip.hint):
-		grip = minf(grip, config.ice_grip)
-		if not trip.met.has("ice"):
-			trip.met["ice"] = true
-			trip.chaos_units += config.ice_chaos
-
-	# Gravel: less grip, and a washboard that jolts the truck harder the faster it crosses, which
-	# the knock test below then charges to the load (glass feels it, gravel does not).
-	if road.on_gravel(local, trip.hint):
-		grip = minf(grip, config.gravel_grip)
-		trip.washboard -= delta
-
-		if trip.washboard <= 0.0:
-			trip.washboard = 0.22
-			var jolt := config.gravel_jolt * absf(truck.forward_speed())
-			truck.apply_central_impulse(Vector3.UP * jolt * truck.mass)
-
-	road.decks.bridge_report(local, truck.mass + (float(driver.trailer.mass) if driver.trailer != null else 0.0), truck.forward_speed())
-	truck.set_grip(grip)
-
-	if driver.trailer != null:
-		(driver.trailer as DdTrailer).roll.set_grip(grip)
-
-	if bool(sky.get("wind", false)) and config.wind_strength > 0.0:
-		var side := DdRoute.right_of(road.yaws[trip.hint])
-		var gust_scale := config.storm_gust if bool(sky.get("storm", false)) else 1.0
-		truck.push(side, config.wind_strength * gust_scale * DdWeather.gust(seed_value, DdWeather.gust_key(trip.route_id, zone), tick, tick_rate))
-
-	if disasters != null and disasters.linked():
-		var blown := disasters.wind_at(truck.global_position)
-
-		if blown != Vector3.ZERO:
-			truck.apply_central_force(blown * truck.mass)
-
-	if zone != "":
-		var _fresh := trip.meet(zone, sky, config.snow_chaos, config.rain_chaos, config.wind_chaos, config.storm_chaos, config.fog_chaos)
+	if road_conditions != null:
+		road_conditions.call(&"step", driver, road, local, delta)
 
 
 ## A server draws no mountain, so a wreck would fall until its fuse: a shelf

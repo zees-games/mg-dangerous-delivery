@@ -102,7 +102,7 @@ game/dd_client.gd::_speed_of_truck::hot_gdscript	7
 game/dd_client.gd::_step::hot_gdscript	2
 game/dd_client.gd::_touch_look::hot_gdscript	18
 game/dd_client.gd::_touch_pressed::hot_gdscript	15
-game/dd_client.gd::_trip_facts::hot_gdscript	24
+game/dd_client.gd::_trip_facts::hot_gdscript	23
 game/dd_client.gd::_tv::hot_gdscript	1
 game/dd_client.gd::_unhandled_input::hot_gdscript	53
 game/dd_client.gd::_walk::hot_gdscript	15
@@ -119,7 +119,7 @@ game/dd_client.gd::toggle_foot_view::hot_gdscript	4
 game/dd_client.gd::use_action::hot_gdscript	1
 game/dd_client.gd::use_choice::hot_gdscript	12
 game/dd_client.gd::use_prompt::hot_gdscript	1
-game/dd_client_build.gd::_add_noblock_and_workbench::hot_gdscript	33
+game/dd_client_build.gd::_add_noblock_and_workbench::hot_gdscript	32
 game/dd_client_build.gd::_avatar_figure::hot_gdscript	20
 game/dd_client_build.gd::_landed::hot_gdscript	1
 game/dd_client_build.gd::_prewarm_first_spawn::hot_gdscript	12
@@ -134,7 +134,6 @@ game/dd_client_flashlight.gd::_flash_own_eye::hot_gdscript	1
 game/dd_client_flashlight.gd::_flash_pressed::hot_gdscript	4
 game/dd_client_flashlight.gd::_present_flashlights::hot_gdscript	38
 game/dd_client_state.gd::_dress_foot::hot_gdscript	2
-game/dd_client_state.gd::_set_weather::hot_gdscript	19
 game/dd_client_state.gd::_spray::hot_gdscript	11
 game/dd_client_state.gd::_throw_out_driver::hot_gdscript	20
 game/dd_client_state.gd::_wear::hot_gdscript	7
@@ -204,7 +203,6 @@ game/dd_game.gd::_put_on_foot::hot_gdscript	7
 game/dd_game.gd::_refresh_exceptions::hot_gdscript	20
 game/dd_game.gd::_refresh_weather::hot_gdscript	16
 game/dd_game.gd::_remove_truck::hot_gdscript	14
-game/dd_game.gd::_road_conditions::hot_gdscript	31
 game/dd_game.gd::_road_line::hot_gdscript	32
 game/dd_game.gd::_select_mountain::hot_gdscript	9
 game/dd_game.gd::_sky::hot_gdscript	3
@@ -568,7 +566,6 @@ game/dd_truck.gd::has_exploded::hot_gdscript	1
 game/dd_truck.gd::is_flipped::hot_gdscript	1
 game/dd_truck.gd::part_region::hot_gdscript	3
 game/dd_truck.gd::place::hot_gdscript	12
-game/dd_truck.gd::push::hot_gdscript	1
 game/dd_truck.gd::rear_axle_z::hot_gdscript	4
 game/dd_truck.gd::repair::hot_gdscript	9
 game/dd_truck.gd::ride_height::hot_gdscript	5
@@ -603,11 +600,7 @@ game/dd_walker.gd::view_pitch::hot_gdscript	1
 game/dd_walker.gd::view_yaw::hot_gdscript	1
 game/dd_weather.gd::_roll::hot_gdscript	1
 game/dd_weather.gd::at::hot_gdscript	12
-game/dd_weather.gd::doc_for::hot_gdscript	11
 game/dd_weather.gd::forced_from::hot_gdscript	12
-game/dd_weather.gd::grip::hot_gdscript	6
-game/dd_weather.gd::gust::hot_gdscript	5
-game/dd_weather.gd::gust_key::hot_gdscript	4
 game/dd_weather.gd::sky_name::hot_gdscript	1
 game/dd_weather.gd::unit::hot_gdscript	1
 game/net/dd_body_net.gd::_draw::hot_gdscript	8
