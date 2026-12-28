@@ -102,7 +102,7 @@ func _start_hazard_run(me: DdGame.Driver, road: DdRoute, trip: DdTrip, at: float
 func _end_hazard_run(d: DdDisasters, me: DdGame.Driver) -> void:
 	var _stopped: Variant = d.manager.call("stop")
 	d._pending.clear()
-	d._cooldown.clear()
+	d.forget_rests()
 	me.assisted = false
 	me.autopilot = null
 	game.end_trip(&"p1")

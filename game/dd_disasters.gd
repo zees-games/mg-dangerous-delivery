@@ -34,7 +34,11 @@ var hazards: Dictionary = DEFAULTS["hazards"].duplicate(true)
 ## Warnings sent and not yet struck: {at, left, kind, route, heading}.
 var _pending: Array[Dictionary] = []
 ## "route|kind|site" -> seconds until it may strike again.
-var _cooldown: Dictionary = {}
+## gs-sim's list of sites and how long each still rests; see [method _sites].
+var _native: RefCounted = null
+var _native_asked: bool = false
+## What the sites were told from; another number tells them again.
+var _told: int = 0
 
 
 static func available() -> bool:
@@ -233,47 +237,62 @@ func step_hazards(delta: float) -> void:
 	if manager == null or not bool(manager.get("authority")):
 		return
 
-	for key: String in _cooldown.keys():
-		_cooldown[key] = float(_cooldown[key]) - delta
-
-		if float(_cooldown[key]) <= 0.0:
-			_cooldown.erase(key)
-
-	for pending in _pending.duplicate():
+	# Backwards, for the ones that leave. Empty but for a few seconds a stage.
+	for i in range(_pending.size() - 1, -1, -1):
+		var pending := _pending[i]
 		pending["left"] = float(pending["left"]) - delta
 
 		if float(pending["left"]) <= 0.0:
-			_pending.erase(pending)
+			_pending.remove_at(i)
 			_strike(pending)
 
-	var lead := float(hazards.get("lead_metres", 110.0))
+	var native := _sites()
 
-	for key: StringName in _game.drivers:
-		var driver: Variant = _game.drivers[key]
+	if native == null:
+		return
 
-		if not driver.on_road() or not driver.trip.is_driving():
-			continue
+	# perf-lint: allow dynamic_call (gs-sim is asked by name; one call a tick)
+	# perf-lint: allow untyped_array (the sites a truck came up to, empty on nearly every tick)
+	for row: Array in native.call(&"due", _game.drivers, float(hazards.get("lead_metres", 110.0)), float(hazards.get("cooldown_seconds", 120.0)), delta) as Array:
+		_warn(row[0], _game.routes[row[0]], row[1], row[3], row[2])
 
-		var trip: Variant = driver.trip
-		var kinds := kinds_for(trip.route_id)
 
-		if kinds.is_empty():
-			continue
+## Every site may strike again.
+func forget_rests() -> void:
+	if _native != null:
+		_native.call(&"clear_rests")
 
-		var road: Node3D = _game.routes[trip.route_id]
 
-		for kind in kinds:
-			var sites := site_distances(_game.seed_value, trip.route_id, kind, road.call("length"), hazards)
+## gs-sim's sites, told again when the config, the seed or a road changed.
+func _sites() -> RefCounted:
+	if not _native_asked:
+		_native_asked = true
 
-			for i in sites.size():
-				var ahead := sites[i] - float(trip.distance)
-				var site_key := "%s|%s|%d" % [trip.route_id, kind, i]
+		if GSSim.has(&"delivery_hazards"):
+			_native = ClassDB.instantiate(GSSim.MODULES[&"delivery_hazards"])
+		else:
+			push_error("dangerous-delivery: gs-sim has no delivery_hazards module; no stage hazard strikes")
 
-				if ahead > lead or ahead < lead - 30.0 or _cooldown.has(site_key):
-					continue
+	if _native == null:
+		return null
 
-				_cooldown[site_key] = float(hazards.get("cooldown_seconds", 120.0))
-				_warn(trip.route_id, road, kind, sites[i], i)
+	var told := hash(Vector4i(hazards.hash(), _game.routes.hash(), hash(_game.seed_value), int(_game.config.stage_hazards)))
+
+	if told != _told:
+		_told = told
+		_tell_sites()
+
+	return _native
+
+
+func _tell_sites() -> void:
+	_native.call(&"clear_sites")
+
+	for route_id: StringName in _game.routes:
+		var length: float = _game.routes[route_id].call("length")
+
+		for kind in kinds_for(route_id):
+			_native.call(&"tell", route_id, kind, site_distances(_game.seed_value, route_id, kind, length, hazards))
 
 
 func _warn(route_id: StringName, road: Node3D, kind: StringName, d: float, n: int) -> void:
