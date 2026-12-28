@@ -487,7 +487,7 @@ func join(key: StringName, name_text: String, is_bot: bool = false) -> Driver:
 	drivers[key] = driver
 	var _acct := bank.account(key, name_text)
 
-	# A stand-in arrives on foot like anybody, and walks to its truck (see [method _drive_bot]).
+	# A stand-in arrives on foot like anybody, and walks to its truck (see [method _stand_in_minds]).
 	if is_bot:
 		driver.autopilot = GSVehicleDriver.new()
 		driver.autopilot.waypoint_radius = 7.0
@@ -1479,11 +1479,13 @@ func step(delta: float) -> void:
 	if not authoritative:
 		return
 
-	for key: StringName in drivers:
-		var driver: Driver = drivers[key]
+	var minds := _stand_in_minds()
 
-		if driver.is_bot or driver.assisted:
-			_drive_bot(driver, delta)
+	if minds != null:
+		# perf-lint: allow dynamic_call (gs-sim is asked by name; one call a tick)
+		# perf-lint: allow untyped_array (what the stand-ins ask for, empty on most ticks)
+		for row: Array in minds.call(&"step", self, delta) as Array:
+			_stand_in_asks(row)
 
 	_tell_routes(native)
 
@@ -1876,265 +1878,77 @@ func _global_points(route_id: StringName, from_d: float) -> PackedVector3Array:
 	return out
 
 
-## A stand-in's corner braking gain at `bot_difficulty medium` (its speed is `stand_in_speed`).
-const STAND_IN_BRAKE := 1.5
-
-## Metres before a bridge deck a stand-in starts slowing to the speed the deck bears.
-const BRIDGE_LOOKAHEAD := 70.0
-
-## A stand-in on foot: a person's walk and run (DdWalker's tunables), m/s, and how near what it
-## walks to (a door, a salesperson) counts as there. Within a seller's and a door's reach.
-const STAND_IN_WALK := 4.2
-const STAND_IN_RUN := 7.5
-const STAND_IN_REACH := 0.6
-
 ## Seconds a stand-in stands on the spawn before it sets off, and sits at the wheel before it
 ## pulls out: long enough for somebody watching to see what it is doing.
 const STAND_IN_FIRST_WAIT := 1.0
 const STAND_IN_SEAT_WAIT := 1.0
 
-## The lane behind the bays a stand-in drives out along (the lot's own z, north is -Z).
-const STAND_IN_LANE_Z := -54.0
 
-## Metres short of a gate's barrier a stand-in stops, and how slow it must be to accept there.
-const STAND_IN_GATE_BACK := 7.0
-const STAND_IN_ACCEPT_SPEED := 2.0
+## The stand-ins' minds and driving, in gs-sim: on foot to a truck, along the road to a gate and
+## down the mountain. What a rule decides comes back to [method _stand_in_asks].
+func _stand_in_minds() -> RefCounted:
+	if _native_stand_ins == null and not _stand_ins_asked:
+		_stand_ins_asked = true
 
-## Metres from the waypoint it is aiming at beyond which a stand-in is off its road and is given
-## the road again from where it is, and metres under the lot that mean it is in the sea (its
-## time on the road is `stand_in_road_seconds`), before it is put back in a bay.
-const STAND_IN_OFF_ROAD := 40.0
-const STAND_IN_SUNK := 6.0
+		if not GSSim.has(&"delivery_stand_ins"):
+			push_error("dangerous-delivery: gs-sim has no delivery_stand_ins module; stand-ins stay put")
+			return null
+
+		_native_stand_ins = ClassDB.instantiate(GSSim.MODULES[&"delivery_stand_ins"])
+		_native_stand_ins.call(&"setup", func() -> GSVehicleCommand: return GSVehicleCommand.new(), _held(), GSBotProfile.new())
+
+	return _native_stand_ins
 
 
-## How a stand-in drives, from gs-bot's settings (`bot_difficulty` and the `bot_*` cvars), read
-## at the start of every trip. Skill is pace and when it reacts to a corner, not aim:
-## `bot_aggression` scales the straight speed and `bot_reaction` the brake gain.
+## The bot settings a stand-in drives by (`bot_difficulty` and the `bot_*` cvars), read at the
+## start of every trip: `bot_aggression` is its pace and `bot_reaction` how soon it brakes.
+func stand_in_skill() -> GSBotProfile:
+	return GSBotSettings.of(self).profile
+
+
+## Sets how a stand-in drives from [method stand_in_skill].
 func tune_stand_in(autopilot: GSVehicleDriver) -> void:
-	var p := GSBotSettings.of(self).profile
-	var medium := GSBotProfile.new()
-	autopilot.target_speed = config.stand_in_speed * (1.0 + 0.4 * (p.aggression - medium.aggression))
-	autopilot.set_meta("cruise", autopilot.target_speed)
-	autopilot.brake_gain = clampf(STAND_IN_BRAKE * medium.reaction / maxf(p.reaction, 0.05), 0.5, 4.0)
+	var minds := _stand_in_minds()
 
-func _drive_bot(driver: Driver, delta: float) -> void:
-	# Somebody assisted only has the wheel taken; choosing a route and going home are theirs.
-	if driver.assisted and not driver.on_road():
+	if minds != null:
+		minds.call(&"tune", self, autopilot)
+
+
+## What a stand-in does that the game's rules decide, `[what, key, ...]`.
+func _stand_in_asks(row: Array) -> void:
+	var key: StringName = row[1]
+	var driver: Driver = drivers.get(key)
+
+	if driver == null:
 		return
 
-	if not driver.on_road():
-		driver.idle -= delta
-
-		if driver.idle > 0.0:
-			if roaming(driver) and not driver.on_foot:
-				driver.command = _held()
-			return
-
-		# `quick_start` (the suites, a screenshot) and a world without a lot: straight onto
-		# the start line, as stand-ins did before the lot had roads.
-		if config.quick_start or driver.walker == null or lot == null or land == null:
-			if not route_order.is_empty():
-				var _started := start_trip(driver.key, _stand_in_pick(driver))
-			return
-
-		if driver.on_foot:
-			_stand_in_walk(driver, delta)
-		elif roaming(driver):
-			_stand_in_to_gate(driver, delta)
-
-		return
-
-	var trip: DdTrip = driver.trip
-
-	if trip.state == DdTrip.State.DELIVERED:
-		driver.idle -= delta
-
-		if driver.idle <= -4.0:
-			end_trip(driver.key)
+	match str(row[0]):
+		"start":
+			var _started := start_trip(key, row[2])
+		"end":
+			end_trip(key)
 			driver.idle = 1.0
+		"walk":
+			var _taken := walk(key, row[2], float(row[3]))
+		"board":
+			var done := get_in(key) if roaming(driver) else drive_off(key, StringName(str(bank.account(key)["truck"])))
+			# Every bay full, or the truck gone from under it: a moment, and the errand is worked
+			# out again from wherever it stands.
+			driver.idle = STAND_IN_SEAT_WAIT if done.ok else 3.0
+		"planned":
+			GSLog.debug(CHANNEL, "a stand-in drives to a gate", {"driver": driver.name, "route": str(row[2])})
+		"accept":
+			# Refused (a route locked under it): the next tick chooses again from here.
+			var _accepted := accept(key)
+			driver.bot_planned = null
+		"lost":
+			GSLog.debug(CHANNEL, "a stand-in lost its way to a gate; back to a bay", {"driver": driver.name, "route": String(driver.bot_route), "sunk": row[2]})
+			_remove_truck(driver)
 
-		return
+			if not _park(driver, true):
+				_put_on_foot(driver, spawn_transform(driver))
 
-	if trip.state != DdTrip.State.DRIVING or driver.autopilot == null:
-		return
-
-	var instance := (driver.truck as DdTruck).instance
-	var cruise: float = driver.autopilot.get_meta("cruise", driver.autopilot.target_speed)
-	var load_mass := (driver.truck as DdTruck).mass + (float(driver.trailer.mass) if driver.trailer != null else 0.0)
-	driver.autopilot.target_speed = minf(cruise, maxf((routes[trip.route_id] as DdRoute).bridge_safe_speed(trip.distance, load_mass, BRIDGE_LOOKAHEAD), 2.0))
-	driver.command = driver.autopilot.drive(instance, delta)
-
-
-## The route a stand-in drives next: of those open to it, the one fewest others are driving or
-## heading for, then by the tick and its key. Two stand-ins pulling out together chose the same
-## road by the tick alone and drove it side by side, shoving each other toward its edge.
-func _stand_in_pick(driver: Driver) -> StringName:
-	var choices: Array[StringName] = []
-
-	for id in route_order:
-		if is_unlocked(driver.key, id):
-			choices.append(id)
-
-	if choices.is_empty():
-		return route_order[0]
-
-	var busy := {}
-
-	for k: StringName in drivers:
-		var other: Driver = drivers[k]
-
-		if other == driver:
-			continue
-
-		var going: StringName = (other.trip as DdTrip).route_id if other.trip != null else (other.bot_route if other.bot_planned != null else &"")
-		busy[going] = int(busy.get(going, 0)) + 1
-
-	var first := (tick / 7 + driver.key.hash()) % choices.size()
-	var best := choices[first]
-
-	for i in choices.size():
-		var id := choices[(first + i) % choices.size()]
-
-		if int(busy.get(id, 0)) < int(busy.get(best, 0)):
-			best = id
-
-	return best
-
-
-## A stand-in on foot walks where a person would to get a truck: to its parked truck's door and
-## in, or to the salesperson of the truck it drives, who has it brought round to a bay. Every
-## step goes through [method walk]; only the walker everybody already sees is sent.
-func _stand_in_walk(driver: Driver, delta: float) -> void:
-	var target := Vector3.INF
-	var parked := roaming(driver)
-
-	if parked:
-		target = door_of(driver.truck as DdTruck).origin
-	else:
-		var truck_id := StringName(str(bank.account(driver.key)["truck"]))
-
-		if not lot.sellers.has(truck_id):
-			truck_id = trucks.starter()
-
-		if lot.sellers.has(truck_id):
-			# On the spawn's side of the salesperson, where a person walking up stands.
-			target = lot.to_global(lot.to_local(lot.sellers[truck_id]) + Vector3(0.0, 0.0, 1.8))
-
-	if not target.is_finite():
-		driver.idle = 5.0
-		return
-
-	var flat := Vector3(target.x - driver.walk_at.x, 0.0, target.z - driver.walk_at.z)
-	var far := flat.length()
-
-	if far > STAND_IN_REACH:
-		var pace := STAND_IN_RUN if far > 10.0 else STAND_IN_WALK
-		var move := minf(pace * delta, far)
-		var at := driver.walk_at + flat / far * move
-		at.y = lerpf(driver.walk_at.y, target.y, move / far)
-		var _taken := walk(driver.key, at, atan2(-flat.x, -flat.z))
-		return
-
-	var done := get_in(driver.key) if parked else drive_off(driver.key, StringName(str(bank.account(driver.key)["truck"])))
-
-	# Every bay full, or the truck gone from under it: a moment, and the errand is worked out
-	# again from wherever it stands.
-	if not done.ok:
-		driver.idle = 3.0
-	else:
-		driver.idle = STAND_IN_SEAT_WAIT
-
-
-## A stand-in at the wheel off a road drives the land's road from its bay to its route's gate and
-## accepts the delivery there as a person does with E. A truck without the road is given it; one
-## off it is aimed back, and one stuck or in the sea is put back in a bay.
-func _stand_in_to_gate(driver: Driver, delta: float) -> void:
-	var truck := driver.truck as DdTruck
-
-	if driver.bot_planned != truck or not gates.has(driver.bot_route) or not land.roads.has(driver.bot_route):
-		driver.bot_route = _stand_in_pick(driver)
-		driver.bot_planned = truck
-		driver.bot_clock = 0.0
-		tune_stand_in(driver.autopilot)
-		driver.autopilot.set_route(stand_in_road(driver.bot_route, truck.global_position))
-		GSLog.debug(CHANNEL, "a stand-in drives to a gate", {"driver": driver.name, "route": String(driver.bot_route)})
-
-	var gate := gates[driver.bot_route] as DdGate
-
-	if gate.at_gate(truck.global_position) and absf(truck.forward_speed()) < STAND_IN_ACCEPT_SPEED:
-		driver.command = _held()
-		var accepted := accept(driver.key)
-		driver.bot_planned = null
-
-		# Refused (a route locked under it): the next tick chooses again from here.
-		return
-
-	driver.bot_clock += delta
-	var sunk := truck.global_position.y < lot.global_position.y - STAND_IN_SUNK
-
-	if driver.bot_clock > config.stand_in_road_seconds or sunk:
-		GSLog.debug(CHANNEL, "a stand-in lost its way to a gate; back to a bay", {"driver": driver.name, "route": String(driver.bot_route), "sunk": sunk})
-		_remove_truck(driver)
-
-		if not _park(driver, true):
-			_put_on_foot(driver, spawn_transform(driver))
-
-		put_back.emit(driver.key)
-		return
-
-	# Off its road (shoved, or a corner cut too wide): the rest of the road from the nearest
-	# point of it, so it drives back on rather than on across the land.
-	if driver.autopilot.has_route() and tick % 30 == 0 and not lot.contains(truck.global_position):
-		var aim := driver.autopilot.current_waypoint()
-
-		if Vector2(aim.x - truck.global_position.x, aim.z - truck.global_position.z).length() > STAND_IN_OFF_ROAD:
-			driver.autopilot.set_route(stand_in_road(driver.bot_route, truck.global_position))
-
-	driver.command = driver.autopilot.drive(truck.instance, delta)
-
-
-## The way a stand-in drives from [param from] (world) to [param route_id]'s gate: out of its
-## bay, along the lane to the road's exit in the north fence, then the land's road sample by
-## sample to the barrier. From off the lot it joins the road at its nearest sample ahead.
-func stand_in_road(route_id: StringName, from: Vector3) -> PackedVector3Array:
-	var out := PackedVector3Array()
-	var line: PackedVector3Array = land.roads.get(route_id, PackedVector3Array())
-	var gate := gates.get(route_id, null) as DdGate
-
-	if line.is_empty() or gate == null:
-		return out
-
-	var first := 0
-
-	if lot.contains(from, 2.0):
-		var here := lot.to_local(from)
-		var exit := lot.to_local(line[0])
-
-		if here.z > STAND_IN_LANE_Z:
-			out.append(lot.to_global(Vector3(here.x, 0.0, STAND_IN_LANE_Z)))
-
-		out.append(lot.to_global(Vector3(exit.x, 0.0, (STAND_IN_LANE_Z + exit.z) * 0.5)))
-	else:
-		var best := INF
-
-		for i in line.size():
-			var d := Vector2(line[i].x - from.x, line[i].z - from.z).length()
-
-			if d < best:
-				best = d
-				first = i
-
-		first = mini(first + 2, line.size() - 1)
-
-	for i in range(first, line.size()):
-		# Up to the barrier's approach, then the spot where a truck waits for it.
-		if gate.to_local(line[i]).z < DdGate.APPROACH:
-			break
-
-		out.append(line[i])
-
-	out.append(gate.waiting_spot(STAND_IN_GATE_BACK).origin)
-	return out
+			put_back.emit(key)
 
 
 func _refresh_weather(force: bool) -> void:

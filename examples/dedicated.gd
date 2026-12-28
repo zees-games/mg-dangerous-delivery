@@ -216,7 +216,7 @@ func _test_stand_ins() -> void:
 	var fast_pace := stand_in.autopilot.target_speed
 	var _easy := _run_command("bot_difficulty easy")
 	game.tune_stand_in(stand_in.autopilot)
-	_check(is_equal_approx(medium_pace, game.config.stand_in_speed) and is_equal_approx(medium_brake, DdGame.STAND_IN_BRAKE)
+	_check(is_equal_approx(medium_pace, game.config.stand_in_speed) and is_equal_approx(medium_brake, 1.5)
 			and fast_pace > medium_pace and stand_in.autopilot.target_speed < medium_pace and stand_in.autopilot.brake_gain < medium_brake,
 		"bot_difficulty sets how a stand-in drives: medium as before, nightmare faster, easy slower and braking late",
 		"%.1f / %.1f / %.1f m/s" % [stand_in.autopilot.target_speed, medium_pace, fast_pace])

@@ -258,6 +258,8 @@ var boulders: Dictionary = {}
 ## gs-sim's `GSSimDeliveryTick`, made on the first tick.
 var _native_tick: RefCounted = null
 var _native_asked: bool = false
+var _native_stand_ins: RefCounted = null
+var _stand_ins_asked: bool = false
 
 ## The seed and the instances the native tick's roads were told from.
 var _routes_told: PackedInt64Array = PackedInt64Array()
