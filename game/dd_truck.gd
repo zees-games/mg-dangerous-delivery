@@ -43,15 +43,8 @@ var slosh_mass: float = 0.0
 
 ## The liquid's offset from where it rests in the tank, in the truck's own horizontal plane
 ## (x right, y forward, metres), and its speed.
-var _slosh := Vector2.ZERO
-var _slosh_v := Vector2.ZERO
-var _last_v := Vector3.ZERO
-
-## How a tank of liquid swings: its natural frequency (Hz), its damping (baffled tanks are lightly
-## damped), and how far it can go before it hits the tank's end.
-const SLOSH_HZ := 0.55
-const SLOSH_DAMPING := 0.14
-const SLOSH_REACH := 0.9
+## The liquid in a tanker, a pendulum in gs-sim (`GSSimTankSlosh`); null for a dry load.
+var slosh: RefCounted = null
 
 var _model: Node3D = null
 var _wheels: Array[VehicleWheel3D] = []
@@ -155,6 +148,8 @@ func _bind_chassis(tunables: GSVehicleTunables, scale_f: float, draws: bool) -> 
 
 	if not def.has("trailer") and not cargo_def.is_empty():
 		slosh_mass = float(def.get("capacity_kg", 3000.0)) * float(cargo_def.get("fill", 0.5)) * float(cargo_def.get("slosh", 0.0))
+
+	_make_slosh()
 
 	var bound := chassis.bind(instance, tunables)
 
@@ -491,45 +486,23 @@ func drive(command: GSVehicleCommand, delta: float) -> void:
 	if chassis != null:
 		chassis.drive(command, delta)
 
-	_slosh_step(delta)
 
-
-## The liquid in a tank, as a mass on a spring in the truck's horizontal plane: it pushes back a
-## beat late and above the axles, so it rolls the truck as well as shoving it. Its mass is part
-## of the body's, so only the difference from moving rigidly with the truck is applied.
-func _slosh_step(delta: float) -> void:
-	if slosh_mass <= 0.0 or delta <= 0.0:
-		return
-
-	var v := linear_velocity
-	var accel := (v - _last_v) / delta
-	_last_v = v
-	var right := global_basis.x
-	var forward := -global_basis.z
-	var a := Vector2(accel.dot(right), accel.dot(forward))
-	var w := TAU * SLOSH_HZ
-	# The liquid's acceleration relative to the tank: left behind by the truck's own, pulled back
-	# by the spring, slowed by the baffles.
-	var rel := -a - _slosh * w * w - _slosh_v * 2.0 * SLOSH_DAMPING * w
-	_slosh_v += rel * delta
-	_slosh += _slosh_v * delta
-
-	if _slosh.length() > SLOSH_REACH:
-		_slosh = _slosh.limit_length(SLOSH_REACH)
-		_slosh_v *= 0.5
-
-	# On the truck: the tank's push on the liquid, reversed (the liquid pulls the truck toward
-	# where it has gone), plus the m·a the rigid body already spent moving that mass with the
-	# truck. Steady in a bend the two cancel; only the lag is left.
-	var reaction := (_slosh * w * w + _slosh_v * 2.0 * SLOSH_DAMPING * w) * slosh_mass
-	var extra := reaction + a * slosh_mass
-	var force := right * extra.x + forward * extra.y
-	apply_force(force, Vector3.UP * 1.2)
+	if slosh != null:
+		# perf-lint: allow dynamic_call (gs-sim is asked by name; tools and suites only, the game's tick is native)
+		slosh.call(&"step", self, delta)
 
 
 ## The liquid's offset in the tank, metres (x right, y forward): for a check and the describe.
+func _make_slosh() -> void:
+	slosh = null
+
+	if slosh_mass > 0.0 and GSSim.has(&"tank_slosh"):
+		slosh = ClassDB.instantiate(GSSim.MODULES[&"tank_slosh"])
+		slosh.set(&"mass", slosh_mass)
+
+
 func slosh_offset() -> Vector2:
-	return _slosh
+	return slosh.call(&"offset") if slosh != null else Vector2.ZERO
 
 
 ## Pushes the truck sideways at [param accel] m/s² (signed: + is the road's right).
@@ -554,9 +527,7 @@ func place(where: Transform3D) -> void:
 	PhysicsServer3D.body_set_state(get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM, where)
 	PhysicsServer3D.body_set_state(get_rid(), PhysicsServer3D.BODY_STATE_LINEAR_VELOCITY, Vector3.ZERO)
 	PhysicsServer3D.body_set_state(get_rid(), PhysicsServer3D.BODY_STATE_ANGULAR_VELOCITY, Vector3.ZERO)
-	_slosh = Vector2.ZERO
-	_slosh_v = Vector2.ZERO
-	_last_v = Vector3.ZERO
+	_make_slosh()
 
 	if chassis is DdDrivetrain:
 		(chassis as DdDrivetrain).reset()

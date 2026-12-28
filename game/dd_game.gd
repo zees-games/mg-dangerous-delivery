@@ -273,8 +273,9 @@ func set_mountain(id: StringName) -> GSResult:
 			boulder_gone.emit(body)
 			body.queue_free()
 
-	_site_falls.clear()
-	_site_cooldown.clear()
+	if _native_tick != null:
+		_native_tick.call(&"clear_sites")
+
 	mountain_id = id
 	_select_mountain()
 	build_routes()
@@ -1450,31 +1451,6 @@ func _park(driver: Driver, seated_now: bool, near: Vector3 = Vector3.INF) -> boo
 	return true
 
 
-## A truck off a road, one tick: driven by its driver's command, or held on its brakes while
-## they are out of it. One that fell off the world, or lies on its side, is put back in a bay.
-func _step_roaming(driver: Driver, delta: float) -> void:
-	var truck := driver.truck as DdTruck
-	truck.drive(_held() if driver.on_foot else driver.command, delta)
-
-	var fallen := truck.global_position.y < WALK_FLOOR
-	var flipped := truck.is_flipped() and truck.linear_velocity.length() < 2.0
-
-	if flipped:
-		driver.upset -= delta
-	else:
-		driver.upset = config.flipped_respawn_seconds
-
-	if fallen or driver.upset <= 0.0:
-		driver.upset = config.flipped_respawn_seconds
-		var was_on_foot := driver.on_foot
-		_remove_truck(driver)
-
-		if not _park(driver, not was_on_foot):
-			_put_on_foot(driver, spawn_transform(driver))
-
-		put_back.emit(driver.key)
-
-
 func _physics_process(delta: float) -> void:
 	# Covered: only the engine's own bodies settle; no trip clock, rock or weather runs.
 	if hold_clock.is_valid() and hold_clock.call():
@@ -1488,22 +1464,17 @@ func step(delta: float) -> void:
 	tick += 1
 	_now += delta
 	_refresh_weather(false)
+	var native := _delivery()
+
+	if native == null:
+		return
 
 	# The oncoming cars run on the tick's schedule and stop for trucks, which a mirror has too,
 	# so a mirror moves them as well.
-	var bodies := PackedVector3Array()
-	for key: StringName in drivers:
-		var driver: Driver = drivers[key]
-		for body: Node in [driver.truck, driver.trailer]:
-			if body != null and is_instance_valid(body) and (body as Node3D).is_inside_tree():
-				bodies.append((body as Node3D).global_position)
-
 	for id: StringName in routes:
 		var road := routes[id] as DdRoute
-		var local := PackedVector3Array()
-		for p in bodies:
-			local.append(p - road.position)
-		road.step_traffic(tick, tick_rate, local)
+		# perf-lint: allow dynamic_call (gs-sim is asked by name; one call a road a tick)
+		road.step_traffic(tick, tick_rate, native.call(&"bodies", self, road.position) as PackedVector3Array)
 
 	if not authoritative:
 		return
@@ -1514,28 +1485,172 @@ func step(delta: float) -> void:
 		if driver.is_bot or driver.assisted:
 			_drive_bot(driver, delta)
 
-		if driver.on_road():
-			_step_driver(driver, delta)
-		elif roaming(driver):
-			_step_roaming(driver, delta)
+	_tell_routes(native)
 
-	_step_boulders(delta)
-
-	for id: StringName in routes:
-		var decks: Node = (routes[id] as DdRoute).decks
-
-		if decks == null:
-			continue
-
-		var moved: Array = decks.call(&"bridge_changes")
-
-		if not moved.is_empty():
-			bridge_moved.emit(id, moved)
+	# perf-lint: allow dynamic_call (gs-sim is asked by name; one call a tick)
+	# perf-lint: allow untyped_array (what happened this tick, empty on most)
+	for row: Array in native.call(&"step", self, delta) as Array:
+		_happened(row)
 
 	if disasters != null:
 		disasters.step_hazards(delta)
 
-	_advance_toys(delta)
+	if toys != null and toys.count() > 0 and delta > 0.0:
+		# perf-lint: allow dynamic_call (gs-sim is asked by name; one call a tick)
+		var walks := native.call(&"walkers", self, delta) as PackedVector3Array
+
+		for i in range(0, walks.size(), 2):
+			var _pushed := toys.push_from(walks[i], walks[i + 1], 0.35, 1.8)
+
+		toys.advance(delta)
+
+
+## The driver tick, in gs-sim: trucks, trailers, weather on the road, falls, wrecks and boulders.
+func _delivery() -> RefCounted:
+	if _native_tick == null and not _native_asked:
+		_native_asked = true
+
+		if not GSSim.has(&"delivery_tick"):
+			push_error("dangerous-delivery: gs-sim has no delivery_tick module; nobody can drive")
+			return null
+
+		_native_tick = ClassDB.instantiate(GSSim.MODULES[&"delivery_tick"])
+		_native_tick.call(&"setup", _held(), GSVehicleCommand.new())
+
+	return _native_tick
+
+
+## Tells the native tick about each road once, and again when one was rebuilt or the seed changed.
+func _tell_routes(native: RefCounted) -> void:
+	var told := PackedInt64Array([seed_value])
+
+	for id: StringName in routes:
+		var road := routes[id] as DdRoute
+		var sampled := road.road_native()
+		told.append(road.get_instance_id())
+		told.append(sampled.get_instance_id() if sampled != null else 0)
+		told.append(road.decks.get_instance_id() if road.decks != null else 0)
+
+	if told == _routes_told:
+		return
+
+	_routes_told = told
+	native.call(&"clear_routes")
+
+	for id: StringName in routes:
+		var road := routes[id] as DdRoute
+		var sampled := road.road_native()
+
+		if sampled != null:
+			native.call(&"set_route", id, road, sampled, road.decks, _route_facts(id, road))
+
+
+## What the native tick reads of a road, as flat numbers.
+func _route_facts(id: StringName, road: DdRoute) -> Dictionary:
+	var zones := PackedStringArray()
+	var gusts := PackedFloat64Array()
+	var ice := PackedFloat64Array()
+	var gravel := PackedFloat64Array()
+	var stops := PackedFloat64Array()
+	var sites := PackedFloat64Array()
+
+	for segment: Dictionary in road.doc["segments"] as Array:
+		var zone := str(segment.get("zone", ""))
+		var blows := DdWeather.gust_key(id, zone)
+		zones.append(zone)
+		gusts.append(DdWeather._roll(seed_value, blows, 0, 4))
+		gusts.append(DdWeather._roll(seed_value, blows, 0, 5))
+
+	for patch: Dictionary in road.ice:
+		for part: String in ["d", "lateral", "length", "width"]:
+			ice.append(float(patch[part]))
+
+	for patch: Dictionary in road.gravel:
+		gravel.append(float(patch["d"]))
+		gravel.append(float(patch["length"]))
+
+	for at in road.checkpoints:
+		stops.append(at)
+
+	for site: Dictionary in road.boulder_sites:
+		sites.append(float(site["d"]))
+
+	return {
+		"zone_of": road.segment_of, "zones": zones, "gusts": gusts,
+		"ice": ice, "gravel": gravel, "checkpoints": stops, "sites": sites,
+	}
+
+
+## One thing the native tick reported, in the order it happened: the game's rules for it.
+func _happened(row: Array) -> void:
+	match str(row[0]):
+		"bridges":
+			bridge_moved.emit(row[1], row[2])
+			return
+		"boulder":
+			_roll_boulder(row[1], int(row[2]), int(row[3]), float(row[4]))
+			return
+		"boulder_gone":
+			var body := row[1] as RigidBody3D
+			boulders.erase(body)
+
+			if body != null:
+				boulder_gone.emit(body)
+				body.queue_free()
+			return
+
+	var driver: Driver = drivers.get(row[1])
+
+	if driver == null:
+		return
+
+	match str(row[0]):
+		"stage":
+			stage_reached.emit(driver.key, int(row[2]))
+		"put_at":
+			_put_at(driver, (driver.trip as DdTrip).stage)
+			put_back.emit(driver.key)
+		"unghost":
+			_refresh_exceptions()
+		"fall":
+			_fall(driver, str(row[2]))
+		"deliver":
+			_deliver(driver)
+		"respawn":
+			var was_on_foot := driver.on_foot
+			_remove_truck(driver)
+
+			if not _park(driver, not was_on_foot):
+				_put_on_foot(driver, spawn_transform(driver))
+
+			put_back.emit(driver.key)
+		"crash":
+			_crash(driver)
+
+
+## A truck that went over the edge or blew up starts to come apart.
+func _crash(driver: Driver) -> void:
+	var truck := driver.truck as DdTruck
+	truck.begin_crash(DdRoute.CAMERA_LAYER)
+
+	if driver.trailer != null:
+		(driver.trailer as DdTrailer).begin_crash(DdRoute.CAMERA_LAYER)
+
+	var trip := driver.trip as DdTrip
+	var road := routes.get(trip.route_id) as DdRoute if trip != null else null
+
+	if road != null and road.terrain == null:
+		_lay_crash_floor(road, truck.global_position)
+
+	truck_crashed.emit(driver.key)
+
+
+## A truck came up to a boulder site: whether this one comes down is a hash of the seed.
+func _roll_boulder(route_id: StringName, site: int, times: int, lead: float) -> void:
+	var road := routes.get(route_id) as DdRoute
+
+	if road != null and DdWeather.unit("%d|%s|%d|%d" % [seed_value, route_id, site, times]) < config.boulder_chance:
+		_drop_boulder(route_id, road, road.boulder_sites[site], lead)
 
 
 func _build_toys() -> void:
@@ -1566,217 +1681,6 @@ func _build_toys() -> void:
 	if not built.ok:
 		GSLog.warn(CHANNEL, "the lot's toys would not build", {"why": built.error.message})
 	toys_built.emit()
-
-
-## Everybody on foot against the toys this tick: the walk since the last tick sends a ball on.
-## A walker is moved by what its client sends (`walk`), so its velocity is the step. Trucks meet
-## them in the solver. Server side.
-func _advance_toys(delta: float) -> void:
-	if toys == null or toys.count() == 0 or delta <= 0.0:
-		return
-	for key: StringName in drivers:
-		var driver: Driver = drivers[key]
-		if not driver.on_foot or driver.walker == null:
-			_toy_feet.erase(key)
-			continue
-		var was: Vector3 = _toy_feet.get(key, driver.walk_at)
-		_toy_feet[key] = driver.walk_at
-		var _pushed := toys.push_from(driver.walk_at, (driver.walk_at - was) / delta, 0.35, 1.8)
-	toys.advance(delta)
-
-
-func _step_driver(driver: Driver, delta: float) -> void:
-	var trip: DdTrip = driver.trip
-	var truck: DdTruck = driver.truck
-	var road: DdRoute = routes[trip.route_id]
-	var local := truck.global_position - road.position
-
-	# A ghost becomes solid only once it is clear of every other truck. A fixed time was the
-	# first version, and two stand-ins put on the same start line stopped being ghosts while
-	# they were still inside each other and jammed there (dedicated: 2 m in 4 s at full throttle).
-	if driver.ghost_until > 0.0 and _now >= driver.ghost_until and _clear_of_others(driver):
-		driver.ghost_until = 0.0
-		_refresh_exceptions()
-
-	if _step_not_driving(driver, delta):
-		return
-
-	trip.seconds += delta
-	truck.drive(GSVehicleCommand.new() if truck.wreck != null and truck.wreck.is_wrecked() else driver.command, delta)
-
-	if driver.trailer != null:
-		(driver.trailer as DdTrailer).roll.call(&"set_braking", driver.command.brake, delta)
-
-	trip.hint = road.nearest_index(local, trip.hint)
-	trip.distance = road.distance_at(local, trip.hint)
-	trip.furthest = maxf(trip.furthest, trip.distance)
-
-	_road_conditions(driver, road, local, delta)
-
-	_cargo_knock(driver, delta)
-
-	# Checkpoints.
-	var reached := road.stage_of(trip.distance)
-
-	if reached > trip.stage and trip.distance <= trip.furthest + 1.0:
-		trip.stage = reached
-		stage_reached.emit(driver.key, reached)
-
-	# Over the edge: a crash first (it tumbles down the mountain, breaks up and explodes), then
-	# the fall is counted and the truck put back.
-	var below := road.position.y + road.road_height_at(local, trip.hint) - truck.global_position.y
-
-	if truck.wreck != null and (truck.wreck.is_wrecked() or (config.crash_depth > 0.0 and below > config.crash_depth)):
-		if not truck.wreck.is_wrecked():
-			truck.begin_crash(DdRoute.CAMERA_LAYER)
-			if driver.trailer != null:
-				(driver.trailer as DdTrailer).begin_crash(DdRoute.CAMERA_LAYER)
-
-			if road.terrain == null:
-				_lay_crash_floor(road, truck.global_position)
-
-			truck_crashed.emit(driver.key)
-
-		if truck.has_exploded():
-			trip.wreck_for += delta
-
-		if trip.wreck_for >= config.wreck_seconds:
-			_fall(driver, "fell")
-
-		return
-
-	if below > config.fall_depth:
-		_fall(driver, "fell")
-		return
-
-	if _stuck_fall(driver, truck, trip, delta):
-		return
-
-	# The depot.
-	if trip.distance >= road.length() - 2.0:
-		_deliver(driver)
-
-
-## Holds, falls and arrivals: true when the trip is not driving this tick.
-func _step_not_driving(driver: Driver, delta: float) -> bool:
-	var trip: DdTrip = driver.trip
-	var truck: DdTruck = driver.truck
-	match trip.state:
-		DdTrip.State.HOLD:
-			trip.wait -= delta
-			truck.drive(_held(), delta)
-
-			if trip.wait <= 0.0:
-				trip.state = DdTrip.State.DRIVING
-
-			return true
-		DdTrip.State.FALLEN:
-			trip.wait -= delta
-
-			if trip.wait <= 0.0:
-				trip.state = DdTrip.State.DRIVING
-				_put_at(driver, trip.stage)
-				put_back.emit(driver.key)
-
-			return true
-		DdTrip.State.DELIVERED:
-			truck.drive(_held(), delta)
-			return true
-
-	return false
-
-
-## A knock: the cargo feels a change of speed the road did not ask for; a fragile load loses more.
-func _cargo_knock(driver: Driver, delta: float) -> void:
-	var trip: DdTrip = driver.trip
-	var truck: DdTruck = driver.truck
-	var dv := (truck.linear_velocity - trip.last_velocity).length()
-	var flat_dv := truck.linear_velocity - trip.last_velocity
-	flat_dv.y = 0.0
-	trip.last_velocity = truck.linear_velocity
-	var threshold := config.knock_threshold / trip.fragile
-	var harmable := can_be_harmed(driver.key) and not (truck.wreck != null and truck.wreck.is_wrecked())
-
-	if dv > threshold and harmable:
-		trip.cargo = maxf(trip.cargo - (dv - threshold) * config.knock_loss_per_speed * trip.fragile, 0.0)
-
-	# Hard braking or cornering slides the load: not a knock (that is one tick), a sustained pull.
-	# A knock's tick is left out of the average so one crash is not charged twice.
-	var pull := flat_dv / maxf(delta, 0.0001) if dv <= threshold else Vector3.ZERO
-	trip.accel = trip.accel.lerp(pull, 1.0 - exp(-delta * 4.0))
-
-	if harmable:
-		trip.cargo = maxf(trip.cargo - DdCargo.shift_loss(trip.accel.length(), trip.fragile, delta, config.shift_threshold, config.shift_loss_rate), 0.0)
-
-
-## Hung up on the road's edge or on its back for long enough: the truck is put back. True if it fell.
-func _stuck_fall(driver: Driver, truck: DdTruck, trip: DdTrip, delta: float) -> bool:
-	if truck.wheels_on_ground() < truck.wheel_count() - 1 and truck.linear_velocity.length() < 1.0:
-		trip.hung_for += delta
-
-		if trip.hung_for >= config.hung_respawn_seconds:
-			_fall(driver, "hung")
-			return true
-	else:
-		trip.hung_for = 0.0
-
-	if truck.is_flipped() and truck.linear_velocity.length() < 2.0:
-		trip.flipped_for += delta
-
-		if trip.flipped_for >= config.flipped_respawn_seconds:
-			_fall(driver, "flipped")
-			return true
-	else:
-		trip.flipped_for = 0.0
-
-	return false
-
-
-## Weather, ice, gravel, bridges and wind on one driver's truck, and the chaos each is paid for.
-func _road_conditions(driver: Driver, road: DdRoute, local: Vector3, delta: float) -> void:
-	var trip: DdTrip = driver.trip
-	var truck: DdTruck = driver.truck
-	# Weather: grip, wind, and the chaos it is paid for.
-	var zone := road.zone_at(trip.distance)
-	var sky := _sky(trip.route_id, zone)
-	var grip := DdWeather.grip(sky, config.snow_grip, config.rain_grip, config.storm_grip)
-
-	if road.on_ice(local, trip.hint):
-		grip = minf(grip, config.ice_grip)
-		if not trip.met.has("ice"):
-			trip.met["ice"] = true
-			trip.chaos_units += config.ice_chaos
-
-	# Gravel: less grip, and a washboard that jolts the truck harder the faster it crosses, which
-	# the knock test below then charges to the load (glass feels it, gravel does not).
-	if road.on_gravel(local, trip.hint):
-		grip = minf(grip, config.gravel_grip)
-		trip.washboard -= delta
-
-		if trip.washboard <= 0.0:
-			trip.washboard = 0.22
-			var jolt := config.gravel_jolt * absf(truck.forward_speed())
-			truck.apply_central_impulse(Vector3.UP * jolt * truck.mass)
-
-	road.decks.bridge_report(local, truck.mass + (float(driver.trailer.mass) if driver.trailer != null else 0.0), truck.forward_speed())
-	truck.set_grip(grip)
-
-	if driver.trailer != null:
-		(driver.trailer as DdTrailer).roll.call(&"set_grip", grip)
-
-	if bool(sky.get("wind", false)) and config.wind_strength > 0.0:
-		var side := DdRoute.right_of(road.yaws[trip.hint])
-		var gust_scale := config.storm_gust if bool(sky.get("storm", false)) else 1.0
-		truck.push(side, config.wind_strength * gust_scale * DdWeather.gust(seed_value, DdWeather.gust_key(trip.route_id, zone), tick, tick_rate))
-
-	if disasters != null and disasters.linked():
-		var blown := disasters.wind_at(truck.global_position)
-
-		if blown != Vector3.ZERO:
-			truck.apply_central_force(blown * truck.mass)
-
-	if zone != "":
-		var _fresh := trip.meet(zone, sky, config.snow_chaos, config.rain_chaos, config.wind_chaos, config.storm_chaos, config.fog_chaos)
 
 
 ## A server draws no mountain, so a wreck would fall until its fuse: a shelf
@@ -1943,23 +1847,6 @@ func _refresh_exceptions() -> void:
 					else:
 						(ba as PhysicsBody3D).add_collision_exception_with(bb)
 						(bb as PhysicsBody3D).add_collision_exception_with(ba)
-
-
-func _clear_of_others(driver: Driver) -> bool:
-	var truck := driver.truck as DdTruck
-
-	for key: StringName in drivers:
-		var other: Driver = drivers[key]
-
-		if other == driver or other.truck == null or not is_instance_valid(other.truck):
-			continue
-
-		var reach := truck.half_length + (other.truck as DdTruck).half_length + 1.0
-
-		if truck.global_position.distance_to((other.truck as Node3D).global_position) < reach:
-			return false
-
-	return true
 
 
 func may_collide(a: Driver, b: Driver) -> bool:
@@ -2327,57 +2214,6 @@ func _sky(route_id: StringName, zone: String) -> Dictionary:
 		return forced_weather
 
 	return weather.get("%s|%s" % [route_id, zone], {"sky": DdWeather.CLEAR, "wind": false, "storm": false, "fog": false})
-
-
-func _step_boulders(delta: float) -> void:
-	for key: String in _site_cooldown.keys():
-		_site_cooldown[key] = float(_site_cooldown[key]) - delta
-
-		if float(_site_cooldown[key]) <= 0.0:
-			_site_cooldown.erase(key)
-
-	if config.boulders_enabled:
-		for k: StringName in drivers:
-			var driver: Driver = drivers[k]
-
-			if not driver.on_road() or not (driver.trip as DdTrip).is_driving():
-				continue
-
-			var trip: DdTrip = driver.trip
-			var road: DdRoute = routes[trip.route_id]
-
-			for i in road.boulder_sites.size():
-				var site: Dictionary = road.boulder_sites[i]
-				var ahead := float(site["d"]) - trip.distance
-
-				if ahead < config.boulder_trigger_distance - 12.0 or ahead > config.boulder_trigger_distance:
-					continue
-
-				var site_key := "%s|%d" % [trip.route_id, i]
-
-				if _site_cooldown.has(site_key):
-					continue
-
-				_site_cooldown[site_key] = config.boulder_cooldown_seconds
-				var n := int(_site_falls.get(site_key, 0))
-				_site_falls[site_key] = n + 1
-
-				if DdWeather.unit("%d|%s|%d" % [seed_value, site_key, n]) >= config.boulder_chance:
-					continue
-
-				_drop_boulder(trip.route_id, road, site, ahead / maxf(truck_speed(driver), 4.0))
-
-	for body: RigidBody3D in boulders.keys():
-		var entry: Dictionary = boulders[body]
-
-		if not is_instance_valid(body):
-			boulders.erase(body)
-			continue
-
-		if _now - float(entry["born"]) > 14.0 or body.global_position.y < float(entry["floor"]):
-			boulders.erase(body)
-			boulder_gone.emit(body)
-			body.queue_free()
 
 
 func truck_speed(driver: Driver) -> float:

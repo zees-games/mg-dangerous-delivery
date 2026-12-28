@@ -100,8 +100,6 @@ const TOY_SPOTS := [
 	["barrel", Vector3(82.0, 0.0, 44.0)], ["barrel", Vector3(82.8, 0.0, 44.6)],
 ]
 
-## Where each driver on foot was last tick, for the walk the toys are pushed by.
-var _toy_feet: Dictionary = {}
 signal driver_left(key: StringName)
 ## The world was rebuilt on another mountain (a vote, or an operator). Every trip was ended
 ## first; the bridge sends the new routes to every client.
@@ -257,11 +255,12 @@ var disasters: DdDisasters = null
 ## Live boulders: RigidBody3D -> {"route", "born"}.
 var boulders: Dictionary = {}
 
-## "route|site" -> times it has come down, for the next roll's hash.
-var _site_falls: Dictionary = {}
+## gs-sim's `GSSimDeliveryTick`, made on the first tick.
+var _native_tick: RefCounted = null
+var _native_asked: bool = false
 
-## "route|site" -> seconds until it may come down again.
-var _site_cooldown: Dictionary = {}
+## The seed and the instances the native tick's roads were told from.
+var _routes_told: PackedInt64Array = PackedInt64Array()
 
 var _now: float = 0.0
 
