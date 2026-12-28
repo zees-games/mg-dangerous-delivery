@@ -20,7 +20,6 @@ game/dd_audio.gd::_squeal_loop::hot_gdscript	9
 game/dd_audio.gd::_wav::hot_gdscript	12
 game/dd_audio.gd::delivered::hot_gdscript	1
 game/dd_audio.gd::engine_pitch::hot_gdscript	8
-game/dd_audio.gd::feed_other::hot_gdscript	9
 game/dd_audio.gd::gear_pitch::hot_gdscript	4
 game/dd_audio.gd::hazard_warning::hot_gdscript	1
 game/dd_audio.gd::ids::hot_gdscript	3
@@ -69,7 +68,6 @@ game/dd_client.gd::_cover_world::hot_gdscript	1
 game/dd_client.gd::_covered::hot_gdscript	1
 game/dd_client.gd::_drive_audio::hot_gdscript	14
 game/dd_client.gd::_driver::hot_gdscript	1
-game/dd_client.gd::_feed_engine::hot_gdscript	2
 game/dd_client.gd::_finish_loading::hot_gdscript	4
 game/dd_client.gd::_flash_own_eye::hot_gdscript	4
 game/dd_client.gd::_follow::hot_gdscript	51
@@ -77,8 +75,6 @@ game/dd_client.gd::_follow_view_rule::hot_gdscript	8
 game/dd_client.gd::_follow_walker::hot_gdscript	21
 game/dd_client.gd::_frame_garage_camera::hot_gdscript	7
 game/dd_client.gd::_go::hot_gdscript	8
-game/dd_client.gd::_hear_engines::hot_gdscript	9
-game/dd_client.gd::_hear_walkers::hot_gdscript	10
 game/dd_client.gd::_held::hot_gdscript	3
 game/dd_client.gd::_hold_for_world::hot_gdscript	7
 game/dd_client.gd::_listen_for_rock::hot_gdscript	5
@@ -86,7 +82,6 @@ game/dd_client.gd::_look_position::hot_gdscript	8
 game/dd_client.gd::_net_of::hot_gdscript	1
 game/dd_client.gd::_physics_process::hot_gdscript	18
 game/dd_client.gd::_present_effects::hot_gdscript	7
-game/dd_client.gd::_present_walkers::hot_gdscript	29
 game/dd_client.gd::_process::hot_gdscript	52
 game/dd_client.gd::_refresh_garage::hot_gdscript	4
 game/dd_client.gd::_rev_of::hot_gdscript	3
@@ -129,7 +124,6 @@ game/dd_client_build.gd::light_profile::hot_gdscript	4
 game/dd_client_camera.gd::_widen_fov::hot_gdscript	6
 game/dd_client_camera.gd::fov_for_speed::hot_gdscript	2
 game/dd_client_flashlight.gd::_flash_audio_ref::hot_gdscript	3
-game/dd_client_flashlight.gd::_flash_beam::hot_gdscript	11
 game/dd_client_flashlight.gd::_flash_own_eye::hot_gdscript	1
 game/dd_client_flashlight.gd::_flash_pressed::hot_gdscript	4
 game/dd_client_flashlight.gd::_present_flashlights::hot_gdscript	38

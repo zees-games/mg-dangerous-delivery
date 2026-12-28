@@ -75,7 +75,6 @@ game/dd_client.gd::_look_position::untyped_array	1
 game/dd_client.gd::_net_of::node_lookup	1
 game/dd_client.gd::_physics_process::alloc	1
 game/dd_client.gd::_physics_process::dynamic_call	1
-game/dd_client.gd::_present_walkers::node_lookup	2
 game/dd_client.gd::_process::alloc	1
 game/dd_client.gd::_rev_of::untyped_array	1
 game/dd_client.gd::_seat_driver::alloc	1
@@ -113,8 +112,6 @@ game/dd_client_build.gd::_on_truck_damaged::untyped_array	1
 game/dd_client_build.gd::_start_remote_workbench::alloc	1
 game/dd_client_build.gd::_start_remote_workbench::string_build	1
 game/dd_client_flashlight.gd::_act::untyped_array	1
-game/dd_client_flashlight.gd::_flash_beam::alloc	2
-game/dd_client_flashlight.gd::_flash_beam::untyped_array	1
 game/dd_client_flashlight.gd::_present_flashlights::alloc	2
 game/dd_client_state.gd::<members>::untyped_array	1
 game/dd_client_state.gd::_set_weather::untyped_array	1

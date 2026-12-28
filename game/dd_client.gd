@@ -274,7 +274,6 @@ func _driver() -> DdGame.Driver:
 
 ## The netcode, built inside `_ready`, which runs inside the shell's scene load: up before the
 ## server has been told anybody is here, so nothing it sends is missed (mg-buses-from-hell).
-var _walkers_heard: Array = []
 ## Where the truck was last frame, for [method _sideways_speed].
 var _slide_from := Vector3.ZERO
 ## The truck [method _speed_of_truck] last looked up, and its net behaviour (found once, not per frame).
@@ -795,12 +794,6 @@ static func _held(action: StringName, fallback: Key) -> float:
 	return 1.0 if Input.is_key_pressed(fallback) else 0.0
 
 
-## Another truck's engine, where it is, fed every frame.
-func _feed_engine(other: DdGame.Driver, seen: bool, delta: float) -> void:
-	if audio != null:
-		audio.feed_other(other.truck as Node3D, _speed_of(other), seen and other.on_road(), delta)
-
-
 ## Forward speed: the body's own offline, the replicated one on a mirror (a frozen body has none).
 func _speed_of(me: DdGame.Driver) -> float:
 	if me == null or me.truck == null:
@@ -829,21 +822,9 @@ func _process(delta: float) -> void:
 		_weather.advance(delta, camera.global_position)
 
 	var me := _driver()
-	_hear_engines(me)
-	for k: StringName in game.drivers:
-		var other: DdGame.Driver = game.drivers[k]
-
-		if other.truck != null and is_instance_valid(other.truck):
-			var seen := game.sees(me, other)
-			(other.truck as Node3D).visible = seen
-			_seat_driver(k, other, me, seen)
-
-			if other != me:
-				_feed_engine(other, seen, delta)
-
-	_present_walkers(me)
+	if _view != null:
+		_view.frame(self, me, walker, camera.global_position, camera_mode == CameraMode.CAB, _sees_scripted(), delta)
 	_present_flashlights(delta, me)
-	_hear_walkers()
 	var facts := _trip_facts(me)
 	var at_wheel := not facts.is_empty() or (me != null and me.truck != null and not me.on_foot)
 
@@ -927,35 +908,6 @@ func _sideways_speed(me: DdGame.Driver) -> float:
 		return 0.0
 
 	return absf(step.dot(truck.global_basis.x)) / dt
-
-
-## How many other engines are in earshot (60 m, the def's range): they share one level.
-func _hear_engines(me: DdGame.Driver) -> void:
-	if audio == null:
-		return
-
-	var heard := 0
-	for k: StringName in game.drivers:
-		var other: DdGame.Driver = game.drivers[k]
-		if other != me and other.truck != null and is_instance_valid(other.truck) and other.on_road() and game.sees(me, other) \
-				and (other.truck as Node3D).global_position.distance_to(camera.global_position) < 60.0:
-			heard += 1
-	audio.others_heard = heard
-
-
-## The walkers whose footsteps are in earshot.
-func _hear_walkers() -> void:
-	if audio == null:
-		return
-
-	_walkers_heard.clear()
-	if walker != null and walker.visible:
-		_walkers_heard.append(walker)
-	for k: StringName in game.drivers:
-		var other: DdGame.Driver = game.drivers[k]
-		if k != local_key and other.walker != null and is_instance_valid(other.walker) and other.walker.visible:
-			_walkers_heard.append(other.walker)
-	audio.keep_walkers(_walkers_heard)
 
 
 ## What the HUD shows: from the trip this client holds offline, from the server's TRIP online.
@@ -1243,72 +1195,33 @@ func _follow_walker(delta: float) -> void:
 	_was_cab = true
 
 
-## Everybody else on foot: a person under each walker node, shown while they are on foot and
-## seen, with their name over them. The node is moved by the snapshots online and by the world
-## offline; the person animates from how far it moved (`auto_animate`).
-func _present_walkers(me: DdGame.Driver) -> void:
-	if not game.draws:
-		return
-
-	_dress_foot(walker.figure if walker != null else null, local_key)
-
-	for k: StringName in game.drivers:
-		var other: DdGame.Driver = game.drivers[k]
-
-		if other.walker == null or not is_instance_valid(other.walker):
-			continue
-
-		if k == local_key:
-			other.walker.visible = false
-			continue
-
-		var person := other.walker.get_node_or_null("Person") as GSHumanoidFigure
-
-		if person == null:
-			person = GSHumanoidFigure.new()
-			person.name = "Person"
-			other.walker.add_child(person)
-			var tag := Label3D.new()
-			tag.name = "Name"
-			tag.font_size = 36
-			tag.pixel_size = 0.01
-			tag.outline_size = 8
-			tag.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-			tag.position = Vector3(0.0, 2.2, 0.0)
-			tag.visibility_range_end = 90.0
-			other.walker.add_child(tag)
-
-		_dress_foot(person, k)
-		var tag_node := other.walker.get_node_or_null("Name") as Label3D
-
-		if tag_node != null:
-			tag_node.text = other.name
-
-		other.walker.visible = other.on_foot and game.sees(me, other)
+## The person under [param node] (a walker the snapshots or the world move), built the first time with their name over them. Asked for by [member _view], once per walker.
+func _make_walker(node: Node3D, k: StringName) -> void:
+	var person := GSHumanoidFigure.new()
+	person.name = "Person"
+	node.add_child(person)
+	var tag := Label3D.new()
+	tag.name = "Name"
+	tag.font_size = 36
+	tag.pixel_size = 0.01
+	tag.outline_size = 8
+	tag.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	tag.position = Vector3(0.0, 2.2, 0.0)
+	tag.visibility_range_end = 90.0
+	node.add_child(tag)
+	_dress_foot(person, k)
 
 
-## The person at the wheel of [param other]'s truck, the same person as their walker: built the first time, a child of the truck so it rides the truck's snapshot with nothing of its own to sync, with no body and on no physics layer. Seated with the hands on the wheel at the cab's seat ([constant DdTrucks.SEATS]). Gone while they are on foot (the walker is the person then), and in the cab view for the local player, where it would be the inside of the head.
+## The person at the wheel of [param truck], the same person as their walker: a child of the truck so it rides the truck's snapshot with nothing of its own to sync, with no body and on no physics layer, seated with the hands on the wheel at the cab's seat ([constant DdTrucks.SEATS]). Asked for by [member _view] when there is none yet or their look changed.
 ##
 ## Not GSVehicleRide: that reparents the figure to a seat and a rider's body would have to be handed back on every exit and snapshot; this one is drawn and never owns the player.
-func _seat_driver(k: StringName, other: DdGame.Driver, me: DdGame.Driver, truck_seen: bool) -> void:
-	var truck := other.truck as DdTruck
+func _seat_driver(k: StringName, truck: DdTruck) -> void:
 	var person := truck.get_node_or_null("Driver") as GSHumanoidFigure
-	var wanted := game.draws and truck_seen and not other.on_foot
-	var seat: Dictionary = DdTrucks.seat_of(truck.truck_id)
-
-	if other == me and camera_mode == CameraMode.CAB:
-		wanted = false
-
-	if not wanted:
-		if person != null:
-			person.stop_action()
-			person.visible = false
-		return
-
 	if person == null:
 		person = GSHumanoidFigure.new()
 		person.name = "Driver"
 		truck.add_child(person)
+	var seat: Dictionary = DdTrucks.seat_of(truck.truck_id)
 	if _wear(person, k, float(seat["height"])):
 		person.set_motion({"seated": true, "driving": true, "on_floor": true})
 		person.animate(0.0, 0.0)

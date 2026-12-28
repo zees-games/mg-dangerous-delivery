@@ -349,25 +349,6 @@ func keep_walkers(bodies: Array) -> void:
 		steps.keep(bodies, {"loudness": db_to_linear(STEP_DB)})
 
 
-## Another truck's engine: [param speed_ms] forward, [param audible] when it is on the road and
-## seen (a truck you cannot see is solo or hidden). No throttle is known for another truck, so
-## load follows speed.
-func feed_other(truck: Node3D, speed_ms: float, audible: bool, delta: float) -> void:
-	if manager == null or truck == null:
-		return
-
-	var key := loop_key(truck)
-	_fed[key] = true
-	var pace := clampf(absf(speed_ms) / TOP_SPEED, 0.0, 1.0)
-		# Each truck a little sharp or flat of the next: the same loop at the same speed summed in
-		# phase was one engine 6 dB louder than any of them. The trucks heard share one level, so a
-		# convoy is a convoy, not a wall.
-	var detune := 1.0 + (float(truck.get_instance_id() % 7) - 3.0) * 0.018
-	var crowd := 10.0 * log(float(maxi(others_heard, 1))) / log(10.0)
-	_shape(key, ENGINE_OTHER, (OTHER_DB + 6.0 * pace - crowd) if audible else -80.0, (0.55 + pace * 0.9) * detune,
-		1.0 - exp(-delta * 8.0), truck.global_position)
-
-
 func rock() -> bool:
 	return manager != null and manager.play(ROCKFALL) != 0
 
