@@ -85,7 +85,9 @@ func gauge() -> Dictionary:
 
 func describe() -> Dictionary:
 	var out := super.describe()
-	out["gear"] = gear
-	out["rpm"] = "%.0f" % rpm
-	out["power"] = "%.0f kW" % (power_w / 1000.0)
+	if line != null:
+		out["gear"] = line.get(&"gear")
+		out["rpm"] = "%.0f" % float(line.get(&"rpm"))
+		out["power"] = "%.0f kW" % (float(line.get(&"power_w")) / 1000.0)
+
 	return out
