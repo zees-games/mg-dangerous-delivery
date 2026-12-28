@@ -77,7 +77,7 @@ func _drop(pair: Array) -> void:
 func _step(pair: Array, c: GSVehicleCommand) -> void:
 	(pair[0] as DdTruck).drive(c, TICK)
 	if pair[1] != null:
-		(pair[1] as DdTrailer).set_braking(c.brake, TICK)
+		(pair[1] as DdTrailer).roll.call(&"set_braking", c.brake, TICK)
 	await get_tree().physics_frame
 
 

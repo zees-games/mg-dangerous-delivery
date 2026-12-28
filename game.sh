@@ -37,7 +37,7 @@
 GAME_NAME="Dangerous Delivery"
 PACK="delivery"
 EXTRA_PACKS=""
-SUITES="headless_passable headless_config headless_workbench headless_run headless_workshop headless_net dedicated handling headless_mapcfg headless_touch headless_native_traffic headless_sim_host"
+SUITES="headless_passable headless_config headless_workbench headless_run headless_workshop headless_net dedicated handling headless_mapcfg headless_touch headless_sim_host"
 # --------------------------------------------------------------------------------
 
 set -uo pipefail

@@ -347,7 +347,7 @@ func _admit(peer_id: int) -> void:
 
 	# Decks already sagging or down, which the joiner's mirror would show standing.
 	for route_id: StringName in game.routes:
-		var decks: Array = game.routes[route_id].bridge_changes(true)
+		var decks: Array = game.routes[route_id].bridge_state()
 
 		if not decks.is_empty():
 			_tell(peer_id, DdEvents.Kind.BRIDGE, {"route": String(route_id), "decks": decks})

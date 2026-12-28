@@ -1522,7 +1522,12 @@ func step(delta: float) -> void:
 	_step_boulders(delta)
 
 	for id: StringName in routes:
-		var moved: Array = (routes[id] as DdRoute).decks.bridge_changes()
+		var decks: Node = (routes[id] as DdRoute).decks
+
+		if decks == null:
+			continue
+
+		var moved: Array = decks.call(&"bridge_changes")
 
 		if not moved.is_empty():
 			bridge_moved.emit(id, moved)
@@ -1600,7 +1605,7 @@ func _step_driver(driver: Driver, delta: float) -> void:
 	truck.drive(GSVehicleCommand.new() if truck.wreck != null and truck.wreck.is_wrecked() else driver.command, delta)
 
 	if driver.trailer != null:
-		(driver.trailer as DdTrailer).roll.set_braking(driver.command.brake, delta)
+		(driver.trailer as DdTrailer).roll.call(&"set_braking", driver.command.brake, delta)
 
 	trip.hint = road.nearest_index(local, trip.hint)
 	trip.distance = road.distance_at(local, trip.hint)
@@ -1757,7 +1762,7 @@ func _road_conditions(driver: Driver, road: DdRoute, local: Vector3, delta: floa
 	truck.set_grip(grip)
 
 	if driver.trailer != null:
-		(driver.trailer as DdTrailer).roll.set_grip(grip)
+		(driver.trailer as DdTrailer).roll.call(&"set_grip", grip)
 
 	if bool(sky.get("wind", false)) and config.wind_strength > 0.0:
 		var side := DdRoute.right_of(road.yaws[trip.hint])
