@@ -253,11 +253,11 @@ func _test_weather() -> void:
 		gusts.append(DdWeather.gust(9, "r|z", t * 10, 60))
 	_check(is_equal_approx(gusts[0], DdWeather.gust(9, "r|z", 0, 60)) and absf(gusts[0]) <= 1.0, "a gust is a pure function of the tick, within 1")
 
-	var drawn_ok := DdWeather.doc_for({"sky": DdWeather.CLEAR}).is_empty()
+	var drawer: RefCounted = ClassDB.instantiate(&"GSSimZoneWeather")
+	var drawn_ok := (drawer.call(&"document", {"sky": DdWeather.CLEAR}, 0.018) as Dictionary).is_empty()
 	for w: Dictionary in [{"sky": DdWeather.RAIN}, {"sky": DdWeather.SNOW, "wind": true}, {"sky": DdWeather.RAIN, "storm": true, "wind": true}, {"sky": DdWeather.CLEAR, "fog": true}]:
-		drawn_ok = drawn_ok and GSWeatherDoc.parse(DdWeather.doc_for(w)).ok
+		drawn_ok = drawn_ok and GSWeatherDoc.parse(drawer.call(&"document", w, 0.018)).ok
 	_check(drawn_ok, "every sky is drawn from a GSWeatherDoc that parses, and a clear one from none")
-
 	# Extreme weather: a storm is rain that came up again, so it is always wet and windy.
 	var wet := {"snow": 0.0, "rain": 1.0, "wind": 0.0}
 	var storms := 0

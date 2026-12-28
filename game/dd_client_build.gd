@@ -229,7 +229,7 @@ func _avatar_figure(peer_id: int) -> Object:
 
 ## The family's daylight as a gs-lighting document: a warm sun, a pale cool fill, filmic tone
 ## map and mild glow, with this game's own mountain sky kept and no palette change. The weather
-## changes all of it ([method _set_weather]); the clear sky's fog is exponential and faint.
+## changes all of it (gs-sim's [code]GSSimZoneWeather[/code]); the clear sky's fog is exponential and faint.
 func _build_environment() -> void:
 	var lighting := Node3D.new()
 	lighting.name = "Lighting"

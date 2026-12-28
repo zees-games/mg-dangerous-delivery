@@ -64,7 +64,8 @@ var command := GSVehicleCommand.new()
 ## gs-fx's shader weather, one node per kind, round the camera (a mountain's worth of
 ## particles is a browser's whole frame); see [method _build_weather].
 var _weather: GSWeather = null
-var _weather_shown: Dictionary = {}  # perf-lint: allow untyped_array one mixed weather record
+## gs-sim's [code]GSSimZoneWeather[/code]: finds the sky under the view and keeps [member _weather] to it.
+var _zone_weather: RefCounted = null
 var _sun: DirectionalLight3D = null
 var _env: Environment = null
 var _look := Vector3.ZERO
@@ -84,7 +85,7 @@ var _was_cab := true
 var _seated_actions: Dictionary[StringName, DdSeatedActions] = {}
 var _last_truck_at := Vector3.INF
 
-## Exponential fog density under a clear sky; weather brings its own ([method DdWeather.doc_for]).
+## Exponential fog density under a clear sky; weather brings its own (gs-sim's [code]GSSimZoneWeather.document[/code]).
 const FOG_CLEAR := 0.0006
 
 ## Metres a truck may move between two frames before it counts as a teleport (a respawn, a
@@ -191,6 +192,11 @@ func _build_weather() -> void:
 	_weather.fade_in = WEATHER_FADE
 	add_child(_weather)
 	game.sky_rules.drive(_weather, func() -> float: return float(game.tick) / float(maxi(game.tick_rate, 1)))
+	if GSSim.has(&"zone_weather"):
+		_zone_weather = ClassDB.instantiate(&"GSSimZoneWeather")
+		_zone_weather.call(&"configure", game, _weather)
+	else:
+		GSLog.warn("delivery.client", "no gs-sim zone weather: the sky is not drawn", {})
 
 
 ## Mist behind the driver's own tyres on a wet road (gs-vehicle's [code]GSVehicleSpray[/code]).
@@ -206,20 +212,6 @@ func _spray(me: DdGame.Driver, weather: Dictionary) -> void:
 		mist.position = Vector3(0.0, 0.25, 2.4)
 	mist.set("wet", int(weather.get("sky", DdWeather.CLEAR)) == DdWeather.RAIN)
 	mist.call("drive", truck.forward_speed())
-
-
-## Hands a change of weather to gs-weather, which eases it in and turns the sky, the sun and the fog with it.
-func _set_weather(weather: Dictionary) -> void:
-	if _weather == null or weather == _weather_shown:
-		return
-	_weather_shown = weather
-	var drawn := DdWeather.doc_for(weather, game.config.fog_density)
-	if drawn.is_empty():
-		_weather.clear()
-		return
-	var applied := _weather.apply(drawn)
-	if not applied.ok:
-		GSLog.warn("delivery.client", "the weather was refused", {"why": applied.error.message})  # perf-lint: allow alloc a refused weather only
 
 
 ## The driver of a truck that exploded, thrown clear and left to tumble down the mountain.

@@ -813,6 +813,8 @@ func _speed_of(me: DdGame.Driver) -> float:
 	return behaviour.speed_ms() if behaviour != null else 0.0
 
 
+const _NO_SKY: Dictionary[String, Variant] = {}
+
 func _process(delta: float) -> void:
 	if touch != null:
 		touch.fit_left()
@@ -845,13 +847,12 @@ func _process(delta: float) -> void:
 	_present_flashlights(delta, me)
 	_hear_walkers()
 	var facts := _trip_facts(me)
+	var sky: Variant = _NO_SKY if _zone_weather == null else _zone_weather.follow(StringName(facts.get("route", &"")), float(facts.get("distance", 0.0)))
 	var at_wheel := not facts.is_empty() or (me != null and me.truck != null and not me.on_foot)
 
-	_drive_audio(me, facts, at_wheel)
+	_drive_audio(me, facts, sky, at_wheel)
 
 	if facts.is_empty():
-		_set_weather({"sky": DdWeather.CLEAR, "wind": false})
-
 		# Back at the lot: a jolt from the road does not follow you in.
 		if effects != null:
 			effects.shake.reset()
@@ -872,10 +873,10 @@ func _process(delta: float) -> void:
 		hud.show_prompt(use_prompt())
 		return
 
+	facts["weather"] = sky
 	hud.show_trip(facts)
 	hud.show_prompt("")
-	_set_weather(facts["weather"])
-	_spray(me, facts["weather"])
+	_spray(me, sky)
 
 	if me != null and me.truck != null:
 		camera.global_position -= _shaken
@@ -885,7 +886,7 @@ func _process(delta: float) -> void:
 	_present_effects(delta)
 
 
-func _drive_audio(me: DdGame.Driver, facts: Dictionary, at_wheel: bool) -> void:
+func _drive_audio(me: DdGame.Driver, facts: Dictionary, sky: Dictionary, at_wheel: bool) -> void:
 	if audio != null:
 		audio.driving = at_wheel
 		audio.listen_from(camera.global_position)
@@ -899,7 +900,7 @@ func _drive_audio(me: DdGame.Driver, facts: Dictionary, at_wheel: bool) -> void:
 			audio.slide = _sideways_speed(me)
 			audio.gear = int(facts.get("gear", 0))
 			audio.rev = float(facts.get("rev", 0.0))
-			audio.weather = facts.get("weather", {"sky": DdWeather.CLEAR, "wind": false})
+			audio.weather = sky
 
 		var route := StringName(facts.get("route", &""))
 		audio.on_route(route)
@@ -975,8 +976,8 @@ func _trip_facts(me: DdGame.Driver) -> Dictionary:
 			"cargo": trip.cargo, "cargo_name": str(game.cargo.get_load(trip.cargo_id).get("name", "")),
 			"gear": int((me.truck as DdTruck).gauge().get("gear", 0)), "rev": _rev_of(me),
 			"speed": _speed_of(me), "offer": trip.pay_now(game.config),
-			"weather": game.weather_at(trip.route_id, trip.distance), "state": trip.state_name(),
-			"route": String(trip.route_id),
+			"state": trip.state_name(),
+			"route": String(trip.route_id), "distance": trip.distance,
 			"zone": str((road.doc.get("zones", {}) as Dictionary).get(zone_id, {}).get("name", "")),
 		}
 
@@ -987,7 +988,6 @@ func _trip_facts(me: DdGame.Driver) -> Dictionary:
 
 	var out := view.duplicate()
 	out["speed"] = _speed_of(me)
-	out["weather"] = game.weather_at(StringName(str(view.get("route", ""))), float(view.get("distance", 0.0)))
 	return out
 
 
