@@ -112,7 +112,6 @@ game/dd_client_build.gd::_on_truck_damaged::untyped_array	1
 game/dd_client_build.gd::_start_remote_workbench::alloc	1
 game/dd_client_build.gd::_start_remote_workbench::string_build	1
 game/dd_client_flashlight.gd::_act::untyped_array	1
-game/dd_client_flashlight.gd::_present_flashlights::alloc	2
 game/dd_client_state.gd::<members>::untyped_array	1
 game/dd_client_state.gd::_set_weather::untyped_array	1
 game/dd_client_state.gd::_spray::dynamic_call	2

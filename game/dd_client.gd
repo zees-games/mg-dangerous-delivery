@@ -824,7 +824,7 @@ func _process(delta: float) -> void:
 	var me := _driver()
 	if _view != null:
 		_view.frame(self, me, walker, camera.global_position, camera_mode == CameraMode.CAB, _sees_scripted(), delta)
-	_present_flashlights(delta, me)
+	_present_flashlights(me)
 	var facts := _trip_facts(me)
 	var at_wheel := not facts.is_empty() or (me != null and me.truck != null and not me.on_foot)
 
