@@ -588,6 +588,7 @@ func server_tick(tick: int) -> void:
 	game.step(net.clock.tick_duration() if net != null else 1.0 / 60.0)
 
 	if net != null:
+		DdMirror.pull_all(_entities, _toy_nets)
 		net.server_tick(tick)
 
 	if tick % TRIP_EVERY == 0:

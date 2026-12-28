@@ -8,29 +8,11 @@ var net_speed: int = 0
 
 
 func _register_net_vars() -> void:
+	# Before the base: the first shape named for a script is its shape.
+	DdMirror.bind(self, "dd_truck_net.gd", "truck")
 	super._register_net_vars()
 	replicate(&"net_steering", GSNetVar.Type.INT).bits(8).server_driven()
 	replicate(&"net_speed", GSNetVar.Type.INT).bits(10).server_driven()
-
-
-func pull() -> void:
-	super.pull()
-	var truck := body as VehicleBody3D
-
-	if truck == null:
-		return
-
-	net_steering = clampi(int(round(truck.steering / 0.6 * 127.0)), -127, 127)
-	# km/h, signed by direction, so the HUD needs no second conversion.
-	net_speed = clampi(int(round(-truck.global_basis.z.dot(truck.linear_velocity) * 3.6)), -511, 511)
-
-
-func _draw() -> void:
-	super._draw()
-	var truck := body as VehicleBody3D
-
-	if truck != null and (identity == null or not identity.is_authoritative):
-		truck.steering = float(net_steering) / 127.0 * 0.6
 
 
 func speed_ms() -> float:

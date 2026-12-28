@@ -1498,12 +1498,7 @@ func step(delta: float) -> void:
 		disasters.step_hazards(delta)
 
 	if toys != null and toys.count() > 0 and delta > 0.0:
-		# perf-lint: allow dynamic_call (gs-sim is asked by name; one call a tick)
-		var walks := native.call(&"walkers", self, delta) as PackedVector3Array
-
-		for i in range(0, walks.size(), 2):
-			var _pushed := toys.push_from(walks[i], walks[i + 1], 0.35, 1.8)
-
+		var _pushed: int = native.push_walkers(self, delta, toys)
 		toys.advance(delta)
 
 
