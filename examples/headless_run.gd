@@ -254,7 +254,7 @@ func _test_weather() -> void:
 	_check(is_equal_approx(gusts[0], DdWeather.gust(9, "r|z", 0, 60)) and absf(gusts[0]) <= 1.0, "a gust is a pure function of the tick, within 1")
 
 	var drawn_ok := DdWeather.doc_for({"sky": DdWeather.CLEAR}).is_empty()
-	for w: Dictionary in [{"sky": DdWeather.RAIN}, {"sky": DdWeather.SNOW, "wind": true}, {"sky": DdWeather.RAIN, "storm": true, "wind": true}]:
+	for w: Dictionary in [{"sky": DdWeather.RAIN}, {"sky": DdWeather.SNOW, "wind": true}, {"sky": DdWeather.RAIN, "storm": true, "wind": true}, {"sky": DdWeather.CLEAR, "fog": true}]:
 		drawn_ok = drawn_ok and GSWeatherDoc.parse(DdWeather.doc_for(w)).ok
 	_check(drawn_ok, "every sky is drawn from a GSWeatherDoc that parses, and a clear one from none")
 

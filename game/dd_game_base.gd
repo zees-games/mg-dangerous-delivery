@@ -308,6 +308,8 @@ var profile_runtime: GSProfileRuntime = null
 var body_rules: GSPlayerBodyRules = GSPlayerBodyRules.new()
 ## The ambience cvars (`dd_ambient*`): bound by the module (REPLICATED), followed by a client through its link.
 var ambient_rules: GSAmbienceRules = DdAmbience.make_rules()
+## sv_time_of_day, sv_time_cycle_sec and sv_light_level: the server binds them, the client's weather node draws them.
+var sky_rules := GSSkyRules.new()
 
 ## gs-team's block rules (`!block`, `!noblock`, `mp_teamblock`), set by the server module or `GSGameClient.add_noblock`. They feed [member body_rules]'s `pair_fn`.
 var block_rules: Object = null:

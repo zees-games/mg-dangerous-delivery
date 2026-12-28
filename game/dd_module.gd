@@ -225,12 +225,14 @@ func _bind_commands(world: DdGame) -> void:
 	)
 
 
-## The lot's toys, the camera rule and the deprecated dd_bots, all cvars.
+## The lot's toys, the time of day, the camera rule and the deprecated dd_bots, all cvars.
 func _bind_view_cvars(world: DdGame) -> void:
 	# The lot's toys: gs-props' sv_toys* set, REPLICATED so a client hides what the server took away.
 	var _toys := world.toy_rules.bind_cvars(
 		add_cvar, GSConVar.FLAG_ARCHIVE | GSConVar.FLAG_NOTIFY | GSConVar.FLAG_REPLICATED
 	)
+
+	var _sky := world.sky_rules.bind_cvars(add_cvar, GSConVar.FLAG_ARCHIVE | GSConVar.FLAG_NOTIFY | GSConVar.FLAG_REPLICATED)
 
 	# `mp_forceview` (gs-player-controller's numbering): 0 any camera, 1 cab only, 2 chase and high only. REPLICATED.
 	var _view := add_cvar("mp_forceview", "0",

@@ -64,10 +64,8 @@ var command := GSVehicleCommand.new()
 ## gs-fx's shader weather, one node per kind, round the camera (a mountain's worth of
 ## particles is a browser's whole frame); see [method _build_weather].
 var _weather: GSWeather = null
-var _weather_key := ""
+var _weather_shown: Dictionary = {}  # perf-lint: allow untyped_array one mixed weather record
 var _sun: DirectionalLight3D = null
-## The sun's strength under a clear sky on this machine's profile; weather dims from it.
-var _clear_sun := 1.0
 var _env: Environment = null
 var _look := Vector3.ZERO
 ## The chase camera's orbit round the truck (yaw, pitch in radians) while the left button is held, and the button.
@@ -86,12 +84,8 @@ var _was_cab := true
 var _seated_actions: Dictionary[StringName, DdSeatedActions] = {}
 var _last_truck_at := Vector3.INF
 
-## Exponential fog density per sky. Half of what it was: at 0.006 a snowy stage was white on
-## white past 60 m (the first play test), so the next bend and the rock coming down were not
-## there to see. At these a bend 150 m off still reads in snow, and the far mountain fades.
+## Exponential fog density under a clear sky; weather brings its own ([method DdWeather.doc_for]).
 const FOG_CLEAR := 0.0006
-const FOG_RAIN := 0.0030
-const FOG_SNOW := 0.0028
 
 ## Metres a truck may move between two frames before it counts as a teleport (a respawn, a
 ## restart, a new route): the camera cuts to its place rather than easing across the map.
@@ -196,6 +190,7 @@ func _build_weather() -> void:
 	# read as a glitch (real-match judge, dangerous-delivery-1).
 	_weather.fade_in = WEATHER_FADE
 	add_child(_weather)
+	game.sky_rules.drive(_weather, func() -> float: return float(game.tick) / float(maxi(game.tick_rate, 1)))
 
 
 ## Mist behind the driver's own tyres on a wet road (gs-vehicle's [code]GSVehicleSpray[/code]).
@@ -213,28 +208,18 @@ func _spray(me: DdGame.Driver, weather: Dictionary) -> void:
 	mist.call("drive", truck.forward_speed())
 
 
+## Hands a change of weather to gs-weather, which eases it in and turns the sky, the sun and the fog with it.
 func _set_weather(weather: Dictionary) -> void:
-	if _weather == null:
+	if _weather == null or weather == _weather_shown:
 		return
-
-	var sky := int(weather.get("sky", DdWeather.CLEAR))
-	var stormy := bool(weather.get("storm", false))
-	var foggy := bool(weather.get("fog", false))
-	# A storm is a darker sky and rain that comes down hard; fog is sight, so it only whitens.
-	var dim := _clear_sun * (0.3 if stormy else (0.5 if sky != DdWeather.CLEAR or foggy else 1.0))
-	_sun.light_energy = lerpf(_sun.light_energy, dim, 0.02)
-	var density := FOG_SNOW if sky == DdWeather.SNOW else (FOG_RAIN if sky == DdWeather.RAIN else FOG_CLEAR)
-	density = maxf(density, game.config.fog_density * (1.0 if foggy else 0.0))
-	density = maxf(density, FOG_SNOW * 1.2 if stormy else 0.0)
-	var drawn := DdWeather.doc_for(weather)
-	var key := JSON.stringify(drawn)
-	if key != _weather_key:
-		_weather_key = key
-		if drawn.is_empty():
-			_weather.clear()
-		else:
-			var _applied := _weather.apply(drawn)
-	_env.fog_density = lerpf(_env.fog_density, density, 0.02)
+	_weather_shown = weather
+	var drawn := DdWeather.doc_for(weather, game.config.fog_density)
+	if drawn.is_empty():
+		_weather.clear()
+		return
+	var applied := _weather.apply(drawn)
+	if not applied.ok:
+		GSLog.warn("delivery.client", "the weather was refused", {"why": applied.error.message})  # perf-lint: allow alloc a refused weather only
 
 
 ## The driver of a truck that exploded, thrown clear and left to tumble down the mountain.

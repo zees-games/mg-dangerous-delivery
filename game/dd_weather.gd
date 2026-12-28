@@ -96,16 +96,35 @@ static func sky_name(sky: int) -> String:
 	return ["clear", "rain", "snow"][clampi(sky, 0, 2)]
 
 
-## The [GSWeatherDoc] dictionary that draws [param weather]: precipitation round the camera, harder in a storm, leaning in a wind (gusts reach it through GSWeather). Empty for a clear sky. Fog stays the client's (it eases with the light).
-static func doc_for(weather: Dictionary) -> Dictionary:
+## Distance fog per sky, as exponential densities. At twice these a snowy stage was white past 60 m and the
+## next bend could not be seen (the first play test); at these a bend 150 m off still reads.
+const HAZE_RAIN := 0.0030
+const HAZE_SNOW := 0.0028
+const HAZE_STORM := 0.0034
+
+
+## The [GSWeatherDoc] dictionary that draws [param weather]: precipitation round the camera, harder in a storm, leaning in a wind (gusts reach it through GSWeather), and the fog it is seen through. Empty for a clear sky.
+## [param fog_density] is the configured density of a zone under fog.
+# hot-script: rules once per change of weather
+static func doc_for(weather: Dictionary, fog_density: float = 0.018) -> Dictionary:
 	var sky := int(weather.get("sky", CLEAR))
-	if sky == CLEAR:
+	var foggy := bool(weather.get("fog", false))
+	if sky == CLEAR and not foggy:
 		return {}
-	var doc := {"precipitation": {
-		"kind": "snow" if sky == SNOW else "rain",
-		"density": 2.0 if bool(weather.get("storm", false)) else 1.0,
-		"colour": "#ffffffff" if sky == SNOW else Color(0.78, 0.84, 0.95, 0.6).to_html(true),
-	}}
+	var storm := bool(weather.get("storm", false))
+	var haze := 0.0
+	if sky != CLEAR:
+		haze = HAZE_SNOW if sky == SNOW else (HAZE_STORM if storm else HAZE_RAIN)
+	if foggy:
+		haze = maxf(haze, fog_density)
+	# The linear fog that hides as much as the exponential one at half its reach.
+	var doc := {"fog": {"colour": "#b4bcc4" if sky != RAIN else "#8d959e", "start": 0.0, "end": 2.2 / haze, "max_density": 0.95}}
+	if sky != CLEAR:
+		doc["precipitation"] = {  # perf-lint: allow alloc once per change of weather
+			"kind": "snow" if sky == SNOW else "rain",
+			"density": 2.0 if storm else 1.0,
+			"colour": "#ffffffff" if sky == SNOW else Color(0.78, 0.84, 0.95, 0.6).to_html(true),
+		}
 	if bool(weather.get("wind", false)):
 		doc["wind"] = {"vector": [3.0, 0.0, 0.0], "gust": 0.8, "gust_period": 7.0}
 	return doc

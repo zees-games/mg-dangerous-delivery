@@ -159,11 +159,17 @@ func _start_remote_workbench() -> void:
 	platform.add_workbench(wb)
 
 
+## The server's settings this end predicts or draws by: solid bodies, the ambience and the time of day.
+func _bind_server_rules() -> void:
+	var _solid := game.body_rules.follow_cvars(link)
+	var _ambient := game.ambient_rules.follow_cvars(link)
+	var _sky := game.sky_rules.follow_cvars(link)
+
+
 ## gs-team's block rules followed from the server, and the F9 tuning panel where this process hosts the world.
 func _add_noblock_and_workbench() -> void:
 	if link != null and not _offline:
-		var _solid := game.body_rules.follow_cvars(link)
-		var _ambient := game.ambient_rules.follow_cvars(link)
+		_bind_server_rules()
 		GSLog.result(CHANNEL, "noblock", platform.add_noblock(game, Callable(game, "team_of_side")))
 		_start_remote_workbench()
 		return
@@ -223,7 +229,7 @@ func _avatar_figure(peer_id: int) -> Object:
 
 ## The family's daylight as a gs-lighting document: a warm sun, a pale cool fill, filmic tone
 ## map and mild glow, with this game's own mountain sky kept and no palette change. The weather
-## still drives the light ([method _set_weather]); the fog is exponential, thickened per zone.
+## changes all of it ([method _set_weather]); the clear sky's fog is exponential and faint.
 func _build_environment() -> void:
 	var lighting := Node3D.new()
 	lighting.name = "Lighting"
@@ -247,7 +253,6 @@ func _build_environment() -> void:
 		aimed.free()
 	_sun.shadow_blur = 1.5
 	_sun.directional_shadow_max_distance = 160.0
-	_clear_sun = _sun.light_energy
 
 	for node in lighting.get_children():
 		if node is WorldEnvironment:
