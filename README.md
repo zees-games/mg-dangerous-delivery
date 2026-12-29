@@ -8,6 +8,16 @@ Everything in this repository is open source under the MIT license. The only clo
 
 Dangerous Delivery is one of [Zee's Games](https://zeesgames.com), a collection of open source multiplayer games on the GameSpice platform, running on live servers. Built with Claude Code, MIT licensed. If you hit a bug, open an issue.
 
+## Screenshots
+
+Offline play, captured on 2026-12-28.
+
+| | |
+| --- | --- |
+| ![Truck heading up the road](docs/shots/road.jpg)<br>Setting off with a load | ![A route gate](docs/shots/gate.jpg)<br>A route gate: level, load and pay |
+| ![Rain from the cab](docs/shots/rain.jpg)<br>Rain and wind, the road slippery | ![A tornado by the road](docs/shots/tornado.jpg)<br>A tornado on the route |
+| ![The range from above](docs/shots/map.jpg)<br>The whole range from above | |
+
 ## Download / Getting started
 
 Download the bundle from the [Releases page](https://github.com/zees-games/mg-dangerous-delivery/releases). It needs nothing but Godot: every addon is already inside, copied at a pinned commit. Bundles are attached from the next release on; until the Releases page lists a `-bundle.zip`, use the developer path below.
