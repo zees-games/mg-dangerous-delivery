@@ -6,8 +6,6 @@ game/dd_audio.gd::<members>::untyped_array	3
 game/dd_audio.gd::_def::string_build	1
 game/dd_audio.gd::describe::untyped_array	1
 game/dd_audio.gd::ids::alloc	1
-game/dd_audio.gd::keep_walkers::alloc	1
-game/dd_audio.gd::keep_walkers::untyped_array	1
 game/dd_audio.gd::loop_key::alloc	1
 game/dd_audio.gd::loop_key::string_build	1
 game/dd_audio.gd::loop_state::alloc	2

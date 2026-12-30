@@ -293,14 +293,6 @@ func _process(delta: float) -> void:
 		_mix.frame(self, GSAudioAmbience.DEFAULT_LEVEL, delta)
 
 
-## Everybody walking, once a frame: [param bodies] is this player's own walker (a
-## `CharacterBody3D`, its controller's floor) and every other walker drawn (a node the snapshots
-## or the world move, whose ground is a ray). The ones gone or not drawn stop stepping.
-func keep_walkers(bodies: Array) -> void:
-	if steps != null:
-		steps.keep(bodies, {"loudness": db_to_linear(STEP_DB)})
-
-
 func rock() -> bool:
 	return manager != null and manager.play(ROCKFALL) != 0
 

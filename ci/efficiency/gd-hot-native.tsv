@@ -20,7 +20,6 @@ game/dd_audio.gd::engine_pitch::hot_gdscript	8
 game/dd_audio.gd::gear_pitch::hot_gdscript	4
 game/dd_audio.gd::hazard_warning::hot_gdscript	1
 game/dd_audio.gd::ids::hot_gdscript	3
-game/dd_audio.gd::keep_walkers::hot_gdscript	2
 game/dd_audio.gd::listen_from::hot_gdscript	2
 game/dd_audio.gd::loop_key::hot_gdscript	1
 game/dd_audio.gd::loop_state::hot_gdscript	5
