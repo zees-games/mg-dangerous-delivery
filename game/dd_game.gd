@@ -1470,9 +1470,7 @@ func step(delta: float) -> void:
 
 	# The oncoming cars run on the tick's schedule and stop for trucks, which a mirror has too,
 	# so a mirror moves them as well.
-	for id: StringName in routes:
-		var road := routes[id] as DdRoute
-		road.step_traffic(tick, tick_rate, _native_tick.bodies(self, road.position) as PackedVector3Array)
+	_native_tick.step_traffic(self, routes, tick, tick_rate)
 
 	if not authoritative:
 		return
@@ -1823,6 +1821,12 @@ func _make_stand_in_minds() -> RefCounted:
 func tune_stand_in(autopilot: GSVehicleDriver) -> void:
 	if _native_stand_ins != null:
 		_native_stand_ins.tune(self, autopilot)
+
+
+## The profile a stand-in drives by. A mode may answer its own; gs-sim asks it only then, and reads this one itself.
+# hot-script: hook asked by GSSimDeliveryStandIns.tune only of a class that overrides it
+func stand_in_skill() -> GSBotProfile:
+	return GSBotSettings.of(self).profile
 
 
 ## What a stand-in does that the game's rules decide, `[what, key, ...]`.
