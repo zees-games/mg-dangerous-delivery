@@ -75,7 +75,6 @@ game/dd_client.gd::_look_position::untyped_array	1
 game/dd_client.gd::_net_of::node_lookup	1
 game/dd_client.gd::_physics_process::alloc	1
 game/dd_client.gd::_physics_process::dynamic_call	1
-game/dd_client.gd::_present_walkers::node_lookup	2
 game/dd_client.gd::_process::alloc	1
 game/dd_client.gd::_rev_of::untyped_array	1
 game/dd_client.gd::_seat_driver::alloc	1
@@ -113,9 +112,6 @@ game/dd_client_build.gd::_on_truck_damaged::untyped_array	1
 game/dd_client_build.gd::_start_remote_workbench::alloc	1
 game/dd_client_build.gd::_start_remote_workbench::string_build	1
 game/dd_client_flashlight.gd::_act::untyped_array	1
-game/dd_client_flashlight.gd::_flash_beam::alloc	2
-game/dd_client_flashlight.gd::_flash_beam::untyped_array	1
-game/dd_client_flashlight.gd::_present_flashlights::alloc	2
 game/dd_client_state.gd::<members>::untyped_array	1
 game/dd_client_state.gd::_spray::dynamic_call	2
 game/dd_client_state.gd::_spray::node_lookup	1
@@ -144,18 +140,11 @@ game/dd_disasters.gd::receive::untyped_array	1
 game/dd_disasters.gd::send_snapshot::dynamic_call	1
 game/dd_disasters.gd::site_distances::string_build	1
 game/dd_disasters.gd::site_distances::untyped_array	1
-game/dd_disasters.gd::step_hazards::alloc	1
-game/dd_disasters.gd::step_hazards::dynamic_call	2
-game/dd_disasters.gd::step_hazards::string_build	1
 game/dd_disasters.gd::wind_at::dynamic_call	3
 game/dd_drivetrain.gd::configure_from::untyped_array	1
 game/dd_drivetrain.gd::describe::untyped_array	1
 game/dd_drivetrain.gd::gauge::alloc	1
 game/dd_drivetrain.gd::gauge::untyped_array	1
-game/dd_flashlight.gd::cab_beam::alloc	1
-game/dd_flashlight.gd::cab_beam::untyped_array	1
-game/dd_flashlight.gd::foot_beam::alloc	1
-game/dd_flashlight.gd::foot_beam::untyped_array	1
 game/dd_flashlight.gd::mood_of::string_build	2
 game/dd_ford.gd::make::alloc	2
 game/dd_game.gd::<members>::untyped_array	1
@@ -186,7 +175,6 @@ game/dd_game.gd::_refresh_weather::dynamic_call	2
 game/dd_game.gd::_refresh_weather::emit_in_loop	1
 game/dd_game.gd::_refresh_weather::string_build	1
 game/dd_game.gd::_refresh_weather::untyped_array	2
-game/dd_game.gd::_road_conditions::dynamic_call	1
 game/dd_game.gd::_road_line::alloc	4
 game/dd_game.gd::_select_mountain::alloc	3
 game/dd_game.gd::_select_mountain::untyped_array	3
@@ -194,13 +182,6 @@ game/dd_game.gd::_sky::alloc	1
 game/dd_game.gd::_sky::dynamic_call	1
 game/dd_game.gd::_sky::string_build	1
 game/dd_game.gd::_sky::untyped_array	1
-game/dd_game.gd::_stand_in_pick::alloc	2
-game/dd_game.gd::_stand_in_to_gate::alloc	2
-game/dd_game.gd::_stand_in_walk::alloc	2
-game/dd_game.gd::_stand_in_walk::string_build	2
-game/dd_game.gd::_step_boulders::emit_in_loop	1
-game/dd_game.gd::_step_boulders::string_build	2
-game/dd_game.gd::_step_boulders::untyped_array	2
 game/dd_game.gd::_to_course_start::string_build	1
 game/dd_game.gd::add_map::string_build	1
 game/dd_game.gd::add_map::untyped_array	1
@@ -417,8 +398,6 @@ game/dd_route.gd::_quad::alloc	1
 game/dd_route.gd::build::untyped_array	1
 game/dd_route.gd::paint_zone::alloc	1
 game/dd_route_base.gd::<members>::untyped_array	13
-game/dd_route_base.gd::_car_blocked::string_build	1
-game/dd_route_base.gd::_car_blocked::untyped_array	1
 game/dd_route_base.gd::_hole_samples::alloc	1
 game/dd_route_base.gd::_hole_samples::untyped_array	1
 game/dd_route_base.gd::_place_ground_hazards::alloc	5
@@ -430,7 +409,6 @@ game/dd_route_base.gd::_place_hazards::untyped_array	1
 game/dd_route_base.gd::_sample::alloc	1
 game/dd_route_base.gd::_sample::string_build	1
 game/dd_route_base.gd::_sample::untyped_array	2
-game/dd_route_base.gd::car_blocked_script::untyped_array	1
 game/dd_route_base.gd::challenge_count::alloc	1
 game/dd_route_base.gd::challenges::alloc	14
 game/dd_route_base.gd::challenges::untyped_array	2
@@ -444,9 +422,6 @@ game/dd_route_base.gd::zone_at::dynamic_call	1
 game/dd_route_base.gd::zone_at::string_build	1
 game/dd_route_bridges.gd::_lay_bridges::node_lookup	2
 game/dd_route_bridges.gd::apply_bridge::dynamic_call	1
-game/dd_route_bridges.gd::bridge_changes::alloc	5
-game/dd_route_bridges.gd::bridge_changes::dynamic_call	2
-game/dd_route_bridges.gd::bridge_changes::untyped_array	2
 game/dd_route_doc.gd::_check_features::string_build	7
 game/dd_route_doc.gd::_check_features::untyped_array	1
 game/dd_route_doc.gd::_normalise_segment::alloc	1

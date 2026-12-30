@@ -234,7 +234,7 @@ func _test_bridge_decks() -> void:
 	await _steps(10)
 	_check(not server_deck.is_standing() and not client_deck.is_standing(), "a collapse reaches the client")
 	_check(client_deck.global_position.y < server_deck._rest.origin.y - 1.0, "and the client's deck is falling, not standing", "%.1f m down" % (server_deck._rest.origin.y - client_deck.global_position.y))
-	var joiner: Array = _server_game.routes[road_id].bridge_changes(true)
+	var joiner: Array = _server_game.routes[road_id].describe_bridges()
 	_check(not joiner.is_empty() and bool(joiner[0][1]), "a joiner is told the deck is down", str(joiner))
 	server_deck.restore_after = 0.05
 	await _steps(30)

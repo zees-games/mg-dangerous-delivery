@@ -33,8 +33,8 @@ var _running: Dictionary = {}
 var hazards: Dictionary = DEFAULTS["hazards"].duplicate(true)
 ## Warnings sent and not yet struck: {at, left, kind, route, heading}.
 var _pending: Array[Dictionary] = []
-## "route|kind|site" -> seconds until it may strike again.
-var _cooldown: Dictionary = {}
+## gs-sim's list of sites and how long each still rests; see [method _setup_sites].
+var _native: RefCounted = GSNativeHooks.make(&"GSSimDeliveryHazards", "no stage hazard strikes")
 
 
 static func available() -> bool:
@@ -227,53 +227,29 @@ static func site_distances(seed_value: int, route_id: StringName, kind: StringNa
 	return out
 
 
-## One tick of the hazards, server side: sets off the ones a truck has come up to and starts the
-## ones whose warning has run out.
+## One tick of the hazards, server side: sets off the ones a truck has come up to ([method _warn]) and starts the
+## ones whose warning has run out ([method _strike]).
+# native-twin: GSSimDeliveryHazards.step
 func step_hazards(delta: float) -> void:
-	if manager == null or not bool(manager.get("authority")):
-		return
+	if _native != null:
+		_native.step(self, delta)
 
-	for key: String in _cooldown.keys():
-		_cooldown[key] = float(_cooldown[key]) - delta
 
-		if float(_cooldown[key]) <= 0.0:
-			_cooldown.erase(key)
+## Every site may strike again.
+func clear_rests() -> void:
+	if _native != null:
+		_native.clear_rests()
 
-	for pending in _pending.duplicate():
-		pending["left"] = float(pending["left"]) - delta
 
-		if float(pending["left"]) <= 0.0:
-			_pending.erase(pending)
-			_strike(pending)
+## Tells gs-sim the sites; it asks when the config, the seed or a road changed.
+func _setup_sites() -> void:
+	_native.clear_sites()
 
-	var lead := float(hazards.get("lead_metres", 110.0))
+	for route_id: StringName in _game.routes:
+		var length := (_game.routes[route_id] as DdRoute).length()
 
-	for key: StringName in _game.drivers:
-		var driver: Variant = _game.drivers[key]
-
-		if not driver.on_road() or not driver.trip.is_driving():
-			continue
-
-		var trip: Variant = driver.trip
-		var kinds := kinds_for(trip.route_id)
-
-		if kinds.is_empty():
-			continue
-
-		var road: Node3D = _game.routes[trip.route_id]
-
-		for kind in kinds:
-			var sites := site_distances(_game.seed_value, trip.route_id, kind, road.call("length"), hazards)
-
-			for i in sites.size():
-				var ahead := sites[i] - float(trip.distance)
-				var site_key := "%s|%s|%d" % [trip.route_id, kind, i]
-
-				if ahead > lead or ahead < lead - 30.0 or _cooldown.has(site_key):
-					continue
-
-				_cooldown[site_key] = float(hazards.get("cooldown_seconds", 120.0))
-				_warn(trip.route_id, road, kind, sites[i], i)
+		for kind in kinds_for(route_id):
+			_native.tell(route_id, kind, site_distances(_game.seed_value, route_id, kind, length, hazards))
 
 
 func _warn(route_id: StringName, road: Node3D, kind: StringName, d: float, n: int) -> void:

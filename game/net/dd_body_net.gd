@@ -1,5 +1,7 @@
 extends GSNetBehaviour
 
+const DdMirror := preload("dd_mirror.gd")
+
 ## A replicated rigid body: a boulder, and the base of a truck's.
 ## Server-authoritative and never predicted (gs-vehicle's and gs-props' decision): the server pulls the pose, a client draws it
 ## interpolated on a frozen body so its own physics never fights the packets.
@@ -11,41 +13,14 @@ var net_rotation: Quaternion = Quaternion.IDENTITY
 
 
 func _register_net_vars() -> void:
+	DdMirror.bind(self, "dd_body_net.gd", "body")
 	replicate(&"net_position", GSNetVar.Type.VECTOR3_POSITION).interpolated().server_driven()
 	replicate(&"net_rotation", GSNetVar.Type.QUATERNION).bits(10).interpolated().server_driven()
 
 
 func pull() -> void:
-	if body == null or not is_instance_valid(body):
-		return
-
-	net_position = body.global_position
-	net_rotation = body.global_basis.get_rotation_quaternion()
-
-
-func _net_simulate(_tick: int, _delta: float) -> void:
-	if identity != null and identity.is_authoritative:
-		pull()
-
-
-func _net_state_applied(_tick: int) -> void:
-	_draw()
-
-
-func _net_interpolated(_tick: int) -> void:
-	_draw()
+	DdMirror.pull(self)
 
 
 func _draw() -> void:
-	if body == null or not is_instance_valid(body):
-		return
-
-	if identity != null and identity.is_authoritative:
-		return
-
-	body.global_transform = Transform3D(Basis(net_rotation), net_position)
-
-	var rigid := body as RigidBody3D
-
-	if rigid != null and not rigid.freeze:
-		rigid.freeze = true
+	DdMirror.draw(self)

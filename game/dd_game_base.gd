@@ -100,8 +100,6 @@ const TOY_SPOTS := [
 	["barrel", Vector3(82.0, 0.0, 44.0)], ["barrel", Vector3(82.8, 0.0, 44.6)],
 ]
 
-## Where each driver on foot was last tick, for the walk the toys are pushed by.
-var _toy_feet: Dictionary = {}
 signal driver_left(key: StringName)
 ## The world was rebuilt on another mountain (a vote, or an operator). Every trip was ended
 ## first; the bridge sends the new routes to every client.
@@ -254,17 +252,10 @@ var forced_weather: Dictionary = {}
 ## `linked()` is false otherwise and the game plays on without it. Built in [method _ready].
 var disasters: DdDisasters = null
 
-## gs-sim's [code]GSSimRoadConditions[/code]: what the sky and the road under it do to a truck a tick. Null on a client.
-var road_conditions: RefCounted = null
-
 ## Live boulders: RigidBody3D -> {"route", "born"}.
 var boulders: Dictionary = {}
 
-## "route|site" -> times it has come down, for the next roll's hash.
-var _site_falls: Dictionary = {}
 
-## "route|site" -> seconds until it may come down again.
-var _site_cooldown: Dictionary = {}
 
 var _now: float = 0.0
 

@@ -98,35 +98,11 @@ func reset_to_start(hold_seconds: float) -> void:
 
 ## Counts the weather in [param zone] once. Returns whether it was new.
 func meet(zone: String, weather: Dictionary, snow_chaos: float, rain_chaos: float, wind_chaos: float, storm_chaos: float = 0.0, fog_chaos: float = 0.0) -> bool:
-	var fresh := false
-	var sky := int(weather.get("sky", DdWeather.CLEAR))
+	if not GSSim.has(&"delivery_tick"):
+		return false
 
-	if sky != DdWeather.CLEAR:
-		var key := "%s|%d" % [zone, sky]
-
-		if not met.has(key):
-			met[key] = true
-			chaos_units += snow_chaos if sky == DdWeather.SNOW else rain_chaos
-			fresh = true
-
-	if bool(weather.get("wind", false)):
-		var key := "%s|wind" % zone
-
-		if not met.has(key):
-			met[key] = true
-			chaos_units += wind_chaos
-			fresh = true
-
-	for extra: Array in [["storm", storm_chaos], ["fog", fog_chaos]]:
-		if bool(weather.get(extra[0], false)):
-			var key := "%s|%s" % [zone, extra[0]]
-
-			if not met.has(key):
-				met[key] = true
-				chaos_units += float(extra[1])
-				fresh = true
-
-	return fresh
+	var native: RefCounted = ClassDB.instantiate(GSSim.MODULES[&"delivery_tick"])
+	return native.meet(self, zone, weather, PackedFloat64Array([snow_chaos, rain_chaos, wind_chaos, storm_chaos, fog_chaos]))
 
 
 ## What delivering now pays, from the configuration's numbers. Pure arithmetic over the trip,

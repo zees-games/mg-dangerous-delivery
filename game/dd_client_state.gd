@@ -194,7 +194,7 @@ func _build_weather() -> void:
 	game.sky_rules.drive(_weather, func() -> float: return float(game.tick) / float(maxi(game.tick_rate, 1)))
 	if GSSim.has(&"zone_weather"):
 		_zone_weather = ClassDB.instantiate(&"GSSimZoneWeather")
-		_zone_weather.call(&"configure", game, _weather)
+		_zone_weather.configure(game, _weather)
 	else:
 		GSLog.warn("delivery.client", "no gs-sim zone weather: the sky is not drawn", {})
 

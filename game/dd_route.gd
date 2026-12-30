@@ -22,7 +22,6 @@ func clear() -> void:
 		child.queue_free()
 
 	points = PackedVector3Array()
-	_near_size = -1
 	yaws = PackedFloat32Array()
 	distances = PackedFloat32Array()
 	segment_of = PackedInt32Array()
@@ -36,15 +35,15 @@ func clear() -> void:
 	gravel = []
 	traffic = []
 	bridges = []
-	decks = self
+	decks = null
 	washouts = []
 	ledges = []
 	broken = []
 	_cars = []
 	_car_at = PackedVector3Array()
-	_car_state = []
-	_native_road = null
-	_native_built = false
+	_native = null
+	_native_size = 0
+	_cars_told = false
 	zone_materials = {}
 	_painted = {}
 	_terrain_wanted = false

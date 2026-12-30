@@ -365,22 +365,22 @@ func _test_gearchange() -> void:
 
 			if ratio < 0.0:
 				var dipped := dt.engine_force_for(1.0)
-				dt.set("_shifting", 0.0)
+				dt.line.set(&"shifting", 0.0)
 				var normal := dt.engine_force_for(1.0)
-				dt.set("_shifting", dt.shift_seconds)
+				dt.line.set(&"shifting", dt.line.get(&"shift_seconds"))
 				ratio = dipped / normal if normal > 0.0 else -1.0
 
 	var after := dt.engine_force_for(1.0)
 	game.end_trip(&"t")
-	_check(absf(ratio - dt.shift_force) < 0.001, "the force during a shift is shift_force times the normal", "%.4f vs %.2f" % [ratio, dt.shift_force])
-	_check(absf(frames * TICK - dt.shift_seconds) < 0.08, "and the dip lasts about shift_seconds", "%.3f s vs %.2f" % [frames * TICK, dt.shift_seconds])
+	_check(absf(ratio - float(dt.line.get(&"shift_force"))) < 0.001, "the force during a shift is shift_force times the normal", "%.4f vs %.2f" % [ratio, float(dt.line.get(&"shift_force"))])
+	_check(absf(frames * TICK - float(dt.line.get(&"shift_seconds"))) < 0.08, "and the dip lasts about shift_seconds", "%.3f s vs %.2f" % [frames * TICK, float(dt.line.get(&"shift_seconds"))])
 	_check(after > 0.0 and not bool(dt.gauge().get("shifting", false)), "and the full force is back afterwards", "%.0f N" % after)
 
 	# A speed held within 1% of the third-gear shift point: one upshift, no downshift, one step in the pitch.
 	var DdAudio: GDScript = load("res://game/dd_audio.gd")
-	var box := DdDrivetrain.new()
+	var box: Object = DdDrivetrain.new().line
 	box.gear = 3
-	var at: float = box._upshift_rpm(1.0) * TAU / 60.0 * box.wheel_radius / (box._ratio(3) * box.final_drive)
+	var at: float = box.upshift_rpm(1.0) * TAU / 60.0 * box.wheel_radius / (box.ratio(3) * box.final_drive)
 	var changes := 0
 	var downs := 0
 	var jumps := 0
@@ -389,7 +389,7 @@ func _test_gearchange() -> void:
 	for i in range(600):
 		var v: float = at * (1.0 + 0.01 * sin(float(i) * 0.7))
 		var before: int = box.gear
-		box._choose_gear(v, 1.0, TICK)
+		box.choose(v, 1.0, TICK)
 		changes += int(box.gear != before)
 		downs += int(box.gear < before)
 		var rev := clampf((box.rpm_at(v, box.gear) - box.idle_rpm) / (box.redline_rpm - box.idle_rpm), 0.0, 1.0)

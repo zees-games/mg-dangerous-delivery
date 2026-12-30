@@ -93,14 +93,6 @@ var draws: bool = true
 ## The samples: position, heading (yaw, radians), distance along, segment index.
 var points: PackedVector3Array = PackedVector3Array()
 
-## Whether [method nearest_index] keeps its last answer. Off only to measure or check it against the walk.
-static var memo_nearest := true
-
-## [method nearest_index]'s last question and answer; [code]_near_size[/code] -1 when there is none.
-var _near_at := Vector3.INF
-var _near_hint := -2
-var _near_size := -1
-var _near_index := 0
 var yaws: PackedFloat32Array = PackedFloat32Array()
 var distances: PackedFloat32Array = PackedFloat32Array()
 var segment_of: PackedInt32Array = PackedInt32Array()
@@ -155,24 +147,13 @@ var _challenge_total: int = -1  ## [method challenge_count], once counted (the u
 ## The cars of [member traffic], in order, and where the ones on the road are.
 var _cars: Array[AnimatableBody3D] = []
 var _car_at := PackedVector3Array()
-## Per car: the scheduled run it is on, where along the road it is, whether it is on the road.
-var _car_state: Array[Dictionary] = []
 
-## Whether a car's yield ([method _car_blocked]) is asked of gs-sim's `GSSimRoad` when the library has it: one call
-## per car a tick instead of a nearest-sample search per truck in script. Off, or with no library (the web): the
-## script answers.
-static var native_traffic := true
-## Whether every native ask is asked of the script too: any difference is an error and the
-## script's answer wins. `headless_native_traffic`'s live half; costly, not for play.
-static var traffic_verify := false
-## Asks checked and asks that differed under [member traffic_verify].
-static var traffic_checked := 0
-static var traffic_differ := 0
+## gs-sim's copy of this road ([method road_native]), how many samples it holds and whether it has the cars.
+var _native: RefCounted = null
+var _native_size := 0
+var _cars_told := false
 
-## The native samples for this build: null before the first ask, without the module, or with no
-## road. Dropped by [method DdRoute.clear].
-var _native_road: Variant = null
-var _native_built := false
+
 
 ## Zone id -> the StandardMaterial3D every road surface in it shares, so weather recolours a
 ## zone with one assignment.
@@ -453,120 +434,47 @@ func pose_at(d: float) -> Transform3D:
 ## then back at the top. Runs start on the tick's schedule, so a late joiner agrees; within a run
 ## a car stops for a [param trucks] position in its lane (route-local), as a kinematic one would shove it.
 func step_traffic(tick: int, tick_rate: int, trucks: PackedVector3Array = PackedVector3Array()) -> void:
-	var now := float(tick) / float(maxi(tick_rate, 1))
+	var road := road_native()
 	_car_at = PackedVector3Array()
 
-	if _car_state.size() != _cars.size():
-		_car_state.clear()
-		for k in _cars.size():
-			_car_state.append({"run": -1, "d": 0.0, "active": false, "at": now})
+	if road == null or _cars.is_empty():
+		return
+
+	if not _cars_told:
+		_cars_told = true
+		_setup_cars(road)
+
+	_car_at = road.step_cars(float(tick) / float(maxi(tick_rate, 1)), trucks)
+
+
+## Hands gs-sim this road's cars and their schedule, once after a build.
+func _setup_cars(road: RefCounted) -> void:
+	var rows := PackedFloat64Array()
 
 	for k in _cars.size():
-		var car := _cars[k]
-		var spec: Dictionary = traffic[k]
-		var state: Dictionary = _car_state[k]
-		var from := float(spec["from"])
-		var to := float(spec["to"])
-		var speed := float(spec["speed"])
-		var travel := (to - from) / speed
-		var cycle := travel + TRAFFIC_GAP
-		var x := now + float(spec["phase"]) * cycle
-		var run := floori(x / cycle)
-		var t := x - float(run) * cycle
-		var dt := now - float(state["at"])
-		state["at"] = now
+		var spec: Dictionary[Variant, Variant] = traffic[k]
+		rows.append_array(PackedFloat64Array([float(spec["from"]), float(spec["to"]), float(spec["speed"]), float(spec["phase"]), float(spec["lateral"])]))
 
-		# A new run, or a clock that jumped (a world rebuilt, a suite's skip): where the schedule says.
-		if int(state["run"]) != run or dt < 0.0 or dt > 0.5:
-			state["run"] = run
-			state["active"] = t < travel
-			state["d"] = to - speed * t
-		elif bool(state["active"]):
-			if not _car_blocked(spec, float(state["d"]), trucks):
-				state["d"] = float(state["d"]) - speed * dt
-			if float(state["d"]) <= from:
-				state["active"] = false
-
-		if not bool(state["active"]):
-			# Gone: below the mountain and solid to nothing, until its next run.
-			if car.collision_layer != 0:
-				car.collision_layer = 0
-				car.visible = false
-				car.position = Vector3(0.0, _lowest_y - SKIRT_DEPTH - 50.0, 0.0)
-			continue
-
-		var pose := pose_at(float(state["d"]))
-		var where := Transform3D(pose.basis.rotated(Vector3.UP, PI), pose.origin + right_of(pose.basis.get_euler().y) * float(spec["lateral"]) + Vector3(0.0, CAR_SIZE.y * 0.5 + 0.15, 0.0))
-		car.transform = where
-		_car_at.append(where.origin)
-
-		if car.collision_layer == 0:
-			car.collision_layer = 1
-			car.visible = true
+	road.set_yield(TRAFFIC_BEHIND, TRAFFIC_YIELD, TRAFFIC_LANE)
+	road.set_cars(_cars, rows, TRAFFIC_GAP, CAR_SIZE.y * 0.5 + 0.15, Vector3(0.0, _lowest_y - SKIRT_DEPTH - 50.0, 0.0))
 
 
-## Whether a truck stands in the car's lane within [constant TRAFFIC_YIELD] metres ahead of it (down the road,
-## the way it is going). gs-sim's answer when the library has the road module, the script's otherwise; the same
-## to the bit (`headless_native_traffic`).
-func _car_blocked(spec: Dictionary, d: float, trucks: PackedVector3Array) -> bool:
-	var native: Variant = road_native()
+## This road's samples in gs-sim (`GSSimRoad`), written again when the road has more or fewer of them; null for
+## a road with none and, with an error once, without the library.
+func road_native() -> RefCounted:
+	if _native_size != points.size():
+		_build_road_native()
 
-	if native == null:
-		return car_blocked_script(spec, d, trucks)
-
-	var blocked: bool = native.car_blocked(d, float(spec["lateral"]), trucks)
-
-	if traffic_verify:
-		var script := car_blocked_script(spec, d, trucks)
-		traffic_checked += 1
-
-		if script != blocked:
-			traffic_differ += 1
-			push_error("DdRoute._car_blocked: native %s, script %s for a car at %s lane %s, trucks %s" % [blocked, script, d, spec["lateral"], trucks])
-			return script
-
-	return blocked
+	return _native
 
 
-## [method _car_blocked] in script: the fallback with no library, and the twin
-## [member traffic_verify] holds it to.
-func car_blocked_script(spec: Dictionary, d: float, trucks: PackedVector3Array) -> bool:
-	for p in trucks:
-		var i := nearest_index(p, index_at_distance(d))
-		var along := distances[i] + forward_of(yaws[i]).dot(p - points[i])
-		var lateral := right_of(yaws[i]).dot(p - points[i])
-		var ahead := d - along
+func _build_road_native() -> void:
+	_native = null if points.is_empty() else GSNativeHooks.make(&"GSSimRoad", "trucks do not find their road")
+	_native_size = points.size()
+	_cars_told = false
 
-		if ahead > TRAFFIC_BEHIND and ahead < TRAFFIC_YIELD and absf(lateral - float(spec["lateral"])) < TRAFFIC_LANE:
-			return true
-
-	return false
-
-
-## The native samples for the road as built, made on the first ask after [method DdRoute.build];
-## null when [member native_traffic] is off, the library has no road module, or there is no road.
-func road_native() -> Variant:
-	if not native_traffic:
-		return null
-
-	if not _native_built:
-		_native_built = true
-		_native_road = _make_native_road()
-
-	return _native_road
-
-
-func _make_native_road() -> Variant:
-	if points.is_empty() or not GSSim.has(&"road"):
-		return null
-
-	var road: Object = ClassDB.instantiate(&"GSSimRoad")
-
-	if road == null or not road.call(&"set_samples", points, distances, yaws):
-		return null
-
-	road.call(&"set_yield", TRAFFIC_BEHIND, TRAFFIC_YIELD, TRAFFIC_LANE)
-	return road
+	if _native != null:
+		_native.set_samples(points, distances, yaws)
 
 
 ## Where each oncoming car on the road is as of the last [method step_traffic], route-local:
@@ -596,49 +504,8 @@ func stages() -> int:
 ## switchback puts the road beside itself, so a truck's own last index, searched near first and
 ## in three dimensions, is the road it is on.
 func nearest_index(position: Vector3, hint: int = -1) -> int:
-	if points.is_empty():
-		return 0
-
-	# A truck's tick asks this for the same spot several times over (ice, gravel, a bridge, the
-	# distance): the last answer is kept, keyed on everything it reads. Points only grow while the
-	# road is built and a clear empties them, so their count stands for them.
-	if memo_nearest and position == _near_at and hint == _near_hint and points.size() == _near_size:
-		return _near_index
-
-	var found := _nearest_index_walk(position, hint)
-
-	_near_at = position
-	_near_hint = hint
-	_near_size = points.size()
-	_near_index = found
-	return found
-
-
-## [method nearest_index] without its memo.
-func _nearest_index_walk(position: Vector3, hint: int) -> int:
-	var lo := 0
-	var hi := points.size() - 1
-
-	if hint >= 0:
-		lo = maxi(hint - 30, 0)
-		hi = mini(hint + 30, points.size() - 1)
-
-	var best := lo
-	var best_d := INF
-
-	for i in range(lo, hi + 1):
-		var dist := points[i].distance_squared_to(position)
-
-		if dist < best_d:
-			best_d = dist
-			best = i
-
-	# A hint that put the truck at the window's edge is a truck that has moved further than
-	# the window in one call — a respawn or a teleport. Ask the whole road.
-	if hint >= 0 and (best == lo and lo > 0 or best == hi and hi < points.size() - 1):
-		return _nearest_index_walk(position, -1)
-
-	return best
+	var road := road_native()
+	return 0 if road == null else int(road.nearest_index(position, hint))
 
 
 ## Distance along the road of [param position]: its nearest sample, projected.

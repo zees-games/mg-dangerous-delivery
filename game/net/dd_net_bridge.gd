@@ -347,7 +347,7 @@ func _admit(peer_id: int) -> void:
 
 	# Decks already sagging or down, which the joiner's mirror would show standing.
 	for route_id: StringName in game.routes:
-		var decks: Array = game.routes[route_id].bridge_changes(true)
+		var decks: Array = game.routes[route_id].describe_bridges()
 
 		if not decks.is_empty():
 			_tell(peer_id, DdEvents.Kind.BRIDGE, {"route": String(route_id), "decks": decks})
@@ -588,12 +588,12 @@ func server_tick(tick: int) -> void:
 	game.step(net.clock.tick_duration() if net != null else 1.0 / 60.0)
 
 	if net != null:
+		DdMirror.pull_all(_entities, _toy_nets)
 		net.server_tick(tick)
 
-	if tick % TRIP_EVERY == 0:
-		for key: StringName in game.drivers:
-			if peer_of(key) > 0 and (game.drivers[key] as DdGame.Driver).on_road():
-				_send_trip(key)
+	if tick % TRIP_EVERY == 0 and game._native_tick != null:
+		for key: StringName in game._native_tick.trips_due(game.drivers, _peer_of_key):
+			_send_trip(key)
 
 
 ## The forced weather, to everybody: an operator's `dd_weather`.

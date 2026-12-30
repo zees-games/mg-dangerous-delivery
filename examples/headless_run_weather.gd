@@ -92,13 +92,15 @@ func _ice_under_a_truck(road: DdRoute, patch: Dictionary, on: Vector3) -> void:
 	var at := float(patch["d"])
 	var past := road.transform_at(at + 40.0, 0.5).origin
 	var held := {}
+	var conditions: RefCounted = ClassDB.instantiate(&"GSSimRoadConditions")
+	conditions.call(&"configure", game)
 	trip.met.clear()
 	trip.chaos_units = 0.0
 	for sky: String in ["clear", "rain", "storm", "snow"]:
 		game.forced_weather = DdWeather.forced_from(sky)
 		trip.distance = at + 40.0
 		trip.hint = road.nearest_index(past, road.index_at_distance(trip.distance))
-		game._road_conditions(driver, road, past, 0.016)
+		conditions.call(&"step", driver, road, past, 0.016)
 		held[sky] = truck.grip
 	_check(started.ok and is_equal_approx(held["clear"], 1.0) and is_equal_approx(held["snow"], c.snow_grip)
 		and is_equal_approx(held["rain"], c.rain_grip) and is_equal_approx(held["storm"], c.rain_grip * c.storm_grip),
@@ -114,7 +116,7 @@ func _ice_under_a_truck(road: DdRoute, patch: Dictionary, on: Vector3) -> void:
 	trip.distance = at
 	trip.hint = road.nearest_index(on, road.index_at_distance(at))
 	for i in 3:
-		game._road_conditions(driver, road, on, 0.016)
+		conditions.call(&"step", driver, road, on, 0.016)
 	_check(is_equal_approx(truck.grip, minf(c.snow_grip, c.ice_grip)), "on a patch it holds as ice does", "%.2f" % truck.grip)
 	_check(trip.met.has("ice") and trip.met.has("%s|%d" % [road.zone_at(at), DdWeather.SNOW]) and is_equal_approx(trip.chaos_units, c.ice_chaos + c.snow_chaos),
 		"and a trip that starts over is paid again for the ice and the snow, once in three ticks", "%.2f" % trip.chaos_units)

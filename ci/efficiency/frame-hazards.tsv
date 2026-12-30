@@ -1,12 +1,10 @@
 # frame-hazards
 # Baselines only shrink: scripts/<gate> --update lowers or drops entries and refuses to add.
-game/dd_client.gd::_present_walkers::node_lookup	2
 game/dd_client.gd::_seat_driver::node_lookup	1
 game/dd_client.gd::_speed_of::node_lookup	1
 game/dd_client.gd::_trip_facts::duplicate	1
 game/dd_client.gd::_trip_facts::string_build	3
 game/dd_client.gd::_where_on_foot::string_build	1
-game/dd_client.gd::look_of::string_build	1
 game/dd_client.gd::use_choice::alloc_dict	1
 game/dd_client.gd::use_choice::string_build	1
 game/dd_client.gd::use_prompt::string_build	1
@@ -20,10 +18,6 @@ game/dd_game.gd::_refresh_exceptions::alloc_array	1
 game/dd_game.gd::_refresh_weather::duplicate	1
 game/dd_game.gd::_refresh_weather::string_build	1
 game/dd_game.gd::_sky::string_build	1
-game/dd_game.gd::_stand_in_pick::alloc_array	1
-game/dd_game.gd::_stand_in_pick::alloc_dict	1
-game/dd_game.gd::_stand_in_walk::string_build	2
-game/dd_game.gd::_step_boulders::string_build	2
 game/dd_game.gd::start_trip::string_build	5
 game/dd_garage.gd::covered_rect::group_lookup	1
 tools/load_probe.gd::_process::string_build	2

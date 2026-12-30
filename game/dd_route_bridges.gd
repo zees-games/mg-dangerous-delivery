@@ -3,11 +3,9 @@ const DdFord := preload("dd_ford.gd")
 
 ## A route's bridges and fords: the decks laid over each gap, what a truck puts on them, and what the server and the mirrors say of them.
 
-## Whether the decks are worked in gs-sim's `GSSimBridgeDecks` when the library has it; read as a route is built. A deck of a
-## subclass of `GSPropBridge` runs its own script either way.
-static var native_decks := true
-## What works the decks: this route, or its native child (same methods).
-var decks: Node = self
+## gs-sim's `GSSimBridgeDecks` over [member bridges]: what a truck puts on a deck, the sag, the fall and what
+## changed. Null on a road with none.
+var decks: Node = null
 
 
 func _build_bridges() -> void:
@@ -24,17 +22,17 @@ func _build_bridges() -> void:
 
 
 func _attach_decks() -> void:
-	var native := native_decks and not bridges.is_empty() and GSSim.has(&"bridge_decks")
-	set_physics_process(not native)
+	if bridges.is_empty():
+		return
 
-	if native:
-		decks = ClassDB.instantiate(&"GSSimBridgeDecks")
-		decks.name = "BridgeDecks"
-		decks.call(&"configure", load("res://addons/gs_props/runtime/gs_prop_bridge.gd"), bridges, points, SAG_STEP)
-		add_child(decks)
-		if not is_node_ready():
-			# Becoming ready turns it on again.
-			var _off := ready.connect(set_physics_process.bind(false), CONNECT_ONE_SHOT)
+	if not GSSim.has(&"bridge_decks"):
+		push_error("dangerous-delivery: gs-sim has no bridge_decks module; the bridges do not give way")
+		return
+
+	decks = ClassDB.instantiate(GSSim.MODULES[&"bridge_decks"])
+	decks.name = "BridgeDecks"
+	decks.call(&"configure", load("res://addons/gs_props/runtime/gs_prop_bridge.gd"), bridges, points, SAG_STEP)
+	add_child(decks)
 
 
 ## The decks work in world space, so they are laid again whenever the route is moved.
@@ -70,29 +68,13 @@ func _width_at_sample(i: int) -> float:
 	return float(doc["segments"][segment_of[i]]["width"])
 
 
-## What each truck puts on the bridges, from the world's tick: [param position] in this route's
-## frame, [param mass] and [param speed] of the truck (and its trailer).
-func bridge_report(position: Vector3, mass: float, speed: float) -> void:
-	for entry: Dictionary in bridges:
-		var node: Node3D = entry.get("node")
-		if node == null or not node.is_standing():
-			continue
-		var a: Vector3 = points[int(entry["a"])]
-		var b: Vector3 = points[int(entry["b"])]
-		var along := (b - a)
-		var t := (position - a).dot(along) / maxf(along.length_squared(), 0.001)
-		if t > -0.05 and t < 1.05 and absf(position.y - a.y) < 6.0:
-			node.report(node.strain(mass, absf(speed)))
-
-
 ## Sag steps on the wire (a step is this many metres): a deck that is still sends nothing.
 const SAG_STEP := 0.05
 
 
-## Decks whose state moved since last asked, for the server to send: [code][[index, down, sag steps]][/code].
-## [param everything] returns every deck that is not at rest (a joiner), without marking them sent.
-func bridge_changes(everything: bool = false) -> Array:
-	var out: Array = []
+## Every deck that has sagged or fallen, as `[index, down, sag steps]`: what a joiner is told.
+func describe_bridges() -> Array[Variant]:
+	var out: Array[Variant] = []
 
 	for i in bridges.size():
 		var node: Node3D = bridges[i].get("node")
@@ -100,14 +82,10 @@ func bridge_changes(everything: bool = false) -> Array:
 		if node == null:
 			continue
 
-		var now := [not node.is_standing(), int(round(node.sag / SAG_STEP))]
+		var sag := int(round(node.sag / SAG_STEP))
 
-		if everything:
-			if now[0] or now[1] > 0:
-				out.append([i, now[0], now[1]])
-		elif now != bridges[i].get("sent", [false, 0]):
-			bridges[i]["sent"] = now
-			out.append([i, now[0], now[1]])
+		if not node.is_standing() or sag > 0:
+			out.append([i, not node.is_standing(), sag])
 
 	return out
 
@@ -124,24 +102,4 @@ func apply_bridge(index: int, down: bool, sag_steps: int) -> void:
 ## route distance [param d] (or on it) and not bring it down; INF when none is near or in the way.
 ## Strain is [code]mass / (mass + 8000) * (1 + (v / 7)^2)[/code] (gs-props), held to 70% of the rating.
 func bridge_safe_speed(d: float, mass: float, lookahead: float) -> float:
-	var best := INF
-
-	for entry: Dictionary in bridges:
-		var node: Node3D = entry.get("node")
-		var at := float(entry["d"])
-
-		if node == null or not node.is_standing() or d < at - float(entry["length"]) * 0.5 - lookahead or d > at + float(entry["length"]) * 0.5 + 4.0:
-			continue
-
-		var share := mass / (mass + 8000.0)
-		var s2 := float(node.rating) * 0.7 / maxf(share, 0.01) - 1.0
-		best = minf(best, 7.0 * sqrt(maxf(s2, 0.1)))
-
-	return best
-
-
-func _physics_process(delta: float) -> void:
-	for entry: Dictionary in bridges:
-		var node: Node3D = entry.get("node")
-		if node != null:
-			node.step(delta)
+	return INF if decks == null else float(decks.safe_speed(d, mass, lookahead))

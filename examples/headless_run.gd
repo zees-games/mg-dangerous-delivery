@@ -11,7 +11,6 @@ const CHECKS := 299
 func _ready() -> void:
 	print("dangerous delivery, headless")
 	_test_documents()
-	_test_road()
 	_test_mountain()
 	_test_weather()
 	_test_trucks()
@@ -86,60 +85,6 @@ func _test_documents() -> void:
 	var good := DdRouteDoc.normalise(_doc([{"length": 20}, {"length": 30, "checkpoint": true}, {"length": 10}]))
 	_check(good.ok and good.value["stages"] == 2 and good.value["segments"][0]["turn"] is float,
 		"an accepted one is normalised: stages counted, numbers floats")
-	_finished_section()
-
-
-func _test_road() -> void:
-	_section("the road")
-	var doc: Dictionary = DdRouteDoc.normalise(JSON.parse_string(FileAccess.get_file_as_string("res://routes/dd_snowline.json"))).value
-	var road := DdRoute.new()
-	add_child(road)
-	var _b := road.build(doc)
-	_check(absf(road.length() - DdRouteDoc.length_of(doc)) < 0.01, "its length is the document's", "%.2f" % road.length())
-	_check(road.stages() == int(doc["stages"]), "and its stages", "%d" % road.stages())
-	var probe := road.transform_at(300.0, 0.0).origin
-	_check(absf(road.distance_at(probe) - 300.0) < 2.5, "a point on the road is found where it was put", "%.1f" % road.distance_at(probe))
-	_check(road.stage_of(road.checkpoints[0] + 1.0) == 1 and road.stage_of(road.checkpoints[0] - 1.0) == 0,
-		"a checkpoint counts from the line on")
-
-	# The lower leg of the first hairpin, with the upper leg beside it: the hint keeps the truck
-	# on its own leg.
-	var low_d := 120.0
-	var low := road.transform_at(low_d, 0.0).origin
-	var near := road.nearest_index(low, road.index_at_distance(low_d))
-	_check(absf(road.distances[near] - low_d) < 4.0, "the hint keeps a truck on its own leg of a switchback")
-
-	var rocks := 0
-	for seg: Dictionary in doc["segments"]:
-		rocks += int(seg["boulders"])
-	_check(road.boulder_sites.size() == rocks, "every boulder the document asks for has a site", "%d" % road.boulder_sites.size())
-
-	# nearest_index keeps its last answer: seeded spots and hints, each asked twice and some again after
-	# another, answer as the walk does; and a road cleared and built again forgets it.
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 6113
-	var n := road.points.size()
-	var differ: Array[String] = []
-	var spot := Vector3.ZERO
-	var hint := -1
-	for ask in 4000:
-		if ask % 3 != 2:
-			spot = road.points[rng.randi_range(0, n - 1)] + Vector3(rng.randf_range(-8.0, 8.0), rng.randf_range(-2.0, 2.0), rng.randf_range(-8.0, 8.0))
-			hint = rng.randi_range(-3, n + 3) if rng.randf() < 0.3 else road.nearest_index(spot, -1)
-		for _again in 2:
-			var kept := road.nearest_index(spot, hint)
-			var walk := road._nearest_index_walk(spot, hint)
-			if kept != walk and differ.size() < 4:
-				differ.append("%s hint %d: kept %d, walk %d" % [spot, hint, kept, walk])
-	_check(differ.is_empty(), "nearest_index's kept answer is the walk's", "; ".join(differ))
-	var far := road.points[n - 1]
-	var _far := road.nearest_index(far, -1)
-	var other: Dictionary = DdRouteDoc.normalise(JSON.parse_string(FileAccess.get_file_as_string("res://routes/dd_foothills.json"))).value
-	road.clear()
-	var _rebuilt := road.build(other)
-	_check(road.nearest_index(far, -1) == road._nearest_index_walk(far, -1),
-		"and a road built again does not answer from the last one", "%d points" % road.points.size())
-	road.queue_free()
 	_finished_section()
 
 

@@ -10,6 +10,7 @@ const DdBodyNet := preload("dd_body_net.gd")
 const DdTruckNet := preload("dd_truck_net.gd")
 const DdWalkerNet := preload("dd_walker_net.gd")
 const DdToyNet := preload("dd_toy_net.gd")
+const DdMirror := preload("dd_mirror.gd")
 
 const DdGame := preload("../dd_game.gd")
 const DdTruck := preload("../dd_truck.gd")

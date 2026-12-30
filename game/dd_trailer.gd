@@ -29,11 +29,8 @@ var joint: Generic6DOFJoint3D = null
 var lead: float = 0.0
 var _wheels: Array[VehicleWheel3D] = []
 
-## Whether its drag, brakes and grip are worked in gs-sim's `GSSimTrailerRoll` when the library has it; read by
-## [method configure]. A trailer of a subclass runs its own script.
-static var native_roll := true
-## What works them: this trailer, or its native child (same methods).
-var roll: Node = self
+## gs-sim's `GSSimTrailerRoll`: its drag, brakes and grip. Null until [method configure].
+var roll: Node = null
 
 ## Parts, load and wheels that come off; null until [method configure] has built them.
 var breakage: GSVehicleBreakage = null
@@ -208,17 +205,6 @@ func angle_to(truck: Node3D) -> float:
 	return rad_to_deg(truck.global_basis.z.signed_angle_to(global_basis.z, Vector3.UP))
 
 
-## Rolling resistance and the air behind the tractor (the tractor's drivetrain takes the front).
-func _physics_process(_delta: float) -> void:
-	if freeze:
-		return
-	var v := linear_velocity
-	var speed := v.length()
-	if speed > 0.05:
-		var resist := ROLLING * mass * 9.8 * clampf(speed / 0.5, 0.0, 1.0) + 0.5 * 1.2 * DRAG_AREA * speed * speed
-		apply_central_force(-v / speed * resist)
-
-
 const ROLLING := 0.008
 
 ## About the share of its mass the trailer puts on the hitch, with its load where
@@ -227,35 +213,18 @@ const HITCH_SHARE := 0.25
 const DRAG_AREA := 1.5
 
 
-## The trailer's own brakes, worked with the tractor's: [param fraction] of [constant BRAKE_DECEL]
-## for its mass. A trailer that only rolled pushed nine tonnes into the tractor at every stop.
-## Godot reads a wheel's brake as an impulse per step (see [DdDrivetrain]), hence the delta.
-func set_braking(fraction: float, delta: float) -> void:
-	var each := fraction * mass * BRAKE_DECEL * delta / float(maxi(_wheels.size(), 1))
-	for wheel in _wheels:
-		wheel.brake = each
-
-
 const BRAKE_DECEL := 5.0
 
 
-func set_grip(grip: float) -> void:
-	for wheel in _wheels:
-		wheel.wheel_friction_slip = 3.0 * grip
-
-
 func _attach_roll() -> void:
-	if not native_roll or get_script() != load("res://game/dd_trailer.gd") or not GSSim.has(&"trailer_roll"):
+	if not GSSim.has(&"trailer_roll"):
+		push_error("dangerous-delivery: gs-sim has no trailer_roll module; the trailers roll without brakes or drag")
 		return
 
-	roll = ClassDB.instantiate(&"GSSimTrailerRoll")
+	roll = ClassDB.instantiate(GSSim.MODULES[&"trailer_roll"])
 	roll.name = "Roll"
 	roll.call(&"configure", _wheels, ROLLING, DRAG_AREA, BRAKE_DECEL)
 	add_child(roll)
-	set_physics_process(false)
-	if not is_node_ready():
-		# Becoming ready turns it on again.
-		var _off := ready.connect(set_physics_process.bind(false), CONNECT_ONE_SHOT)
 
 
 ## Everything back on (a put-back).
