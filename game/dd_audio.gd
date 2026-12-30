@@ -30,23 +30,8 @@ const DELIVERED := &"delivered"
 ## The siren before a tornado, a gust or a quake (DdDisasters.warned).
 const HAZARD_WARNING := &"hazard_warning"
 
-## A loop quieter than this is stopped, and one that should be louder is started: below it
-## nobody hears it, and a stopped voice is one the pool can give to something else.
-const SILENT_DB := -60.0
-
 ## The speed (m/s) the engine's pitch tops out at.
 const TOP_SPEED := 22.0
-
-## Sideways speed (m/s) where the tyres start to sing and where they are as loud as they get.
-const SQUEAL_FROM := 1.5
-const SQUEAL_FULL := 6.0
-const SQUEAL_DB := -12.0
-## Braking harder than this (m/s²) over [constant BRAKE_SQUEAL_MIN_SPEED] also sings, up to
-## [constant BRAKE_SQUEAL_LEVEL] of the full squeal; a gentle stop (under 2) stays silent.
-const BRAKE_SQUEAL_FROM := 4.5
-const BRAKE_SQUEAL_FULL := 7.5
-const BRAKE_SQUEAL_MIN_SPEED := 4.0
-const BRAKE_SQUEAL_LEVEL := 0.7
 
 ## Where each gear ends, as a share of [constant TOP_SPEED]: the engine climbs through the gear
 ## and drops at the shift, which is what a gearbox sounds like from the cab.
@@ -110,6 +95,8 @@ var _foot := 0.0
 ## Loop key -> {"id", "handle", "db", "pitch"}: what each loop is eased to, kept here so a
 ## loop that was stopped (silent, stolen, out of range) starts again where it was.
 var _loops: Dictionary = {}
+## Eases every loop, the brakes' hiss and the bed each frame, in gs-sim.
+var _mix: RefCounted = GSNativeHooks.make(&"GSSimDeliverySound", "no engine, tyre or weather loop plays")
 ## Other trucks' loop keys fed since the last frame; the rest are trucks that went away.
 var _fed: Dictionary = {}
 
@@ -300,45 +287,10 @@ static func gear_pitch(speed_ms: float, gear: int, rev: float) -> float:
 	return 0.55 + lerpf(0.0, lerpf(0.3, 1.0, clampf(rev, 0.0, 1.0)), clampf(f / 0.03, 0.0, 1.0)) * 0.9
 
 
+# native-twin: GSSimDeliverySound.frame
 func _process(delta: float) -> void:
-	if manager == null:
-		return
-
-	if delta > 0.0:
-		_decel = lerpf(_decel, (_last_speed - speed) / delta if absf(speed) > 0.0 else 0.0, 1.0 - exp(-delta * 6.0))
-		_last_speed = speed
-
-	var k := 1.0 - exp(-delta * 8.0)
-	var sky := int(weather.get("sky", 0))
-	# Idle at a little over half pitch, climbing with speed: a diesel never revs like a car.
-	_shape(&"own", ENGINE, lerpf(OWN_IDLE_DB, OWN_FULL_DB, clampf(throttle, 0.0, 1.0)) if driving else -80.0,
-		gear_pitch(speed, gear, rev), k)
-	var skid := clampf((slide - SQUEAL_FROM) / (SQUEAL_FULL - SQUEAL_FROM), 0.0, 1.0)
-
-	if braking and absf(speed) > BRAKE_SQUEAL_MIN_SPEED:
-		var hard := clampf((_decel - BRAKE_SQUEAL_FROM) / (BRAKE_SQUEAL_FULL - BRAKE_SQUEAL_FROM), 0.0, 1.0)
-		skid = maxf(skid, hard * BRAKE_SQUEAL_LEVEL)
-
-	_shape(&"squeal", SQUEAL, SQUEAL_DB + linear_to_db(skid) if driving and skid > 0.02 else -80.0,
-		1.0, k)
-	_shape(&"rain", RAIN, RAIN_DB if driving and sky == 1 else -80.0, 1.0, k * 0.3)
-	_shape(&"wind", WIND, WIND_DB if driving and bool(weather.get("wind", false)) else -80.0, 1.0, k * 0.3)
-
-	if braking and not _was_braking and absf(speed) > 3.0 and driving:
-		var _hissed := manager.play(BRAKE_HISS)
-
-	_was_braking = braking
-	_foot = move_toward(_foot, 0.0 if driving else 1.0, delta)
-
-	if ambience != null:
-		ambience.drive = db_to_linear(FOOT_BED_DB * _foot) / GSAudioAmbience.DEFAULT_LEVEL
-
-	# A truck that was not fed this frame has gone (left, or its node was freed).
-	for key: StringName in _loops.keys():
-		if String(key).begins_with("truck:") and not _fed.has(key):
-			_drop(key)
-
-	_fed.clear()
+	if _mix != null and manager != null:
+		_mix.frame(self, GSAudioAmbience.DEFAULT_LEVEL, delta)
 
 
 ## Everybody walking, once a frame: [param bodies] is this player's own walker (a
@@ -359,48 +311,6 @@ func hazard_warning() -> bool:
 
 func delivered() -> bool:
 	return manager != null and manager.play(DELIVERED) != 0
-
-
-## Eases loop [param key] towards [param target_db] and [param pitch], starting it when it
-## becomes audible and stopping it when it does not. [param at] places a positional one. Started
-## again whenever idle: the manager refuses a distant positional sound at its start.
-func _shape(key: StringName, id: StringName, target_db: float, pitch: float, k: float, at: Variant = null) -> void:
-	var loop: Dictionary = _loops.get(key, {"id": id, "handle": 0, "db": -80.0, "pitch": pitch})
-	loop["db"] = lerpf(float(loop["db"]), target_db, k)
-	loop["pitch"] = lerpf(float(loop["pitch"]), pitch, k)
-	var handle := int(loop["handle"])
-	var db := float(loop["db"])
-
-	if db < SILENT_DB:
-		if handle != 0:
-			manager.stop(handle)
-			loop["handle"] = 0
-		_loops[key] = loop
-		return
-
-	if handle == 0 or not manager.is_playing(handle):
-		handle = manager.play_at(id, at, db_to_linear(db), float(loop["pitch"])) if at != null \
-			else manager.play(id, db_to_linear(db), float(loop["pitch"]))
-		loop["handle"] = handle
-	elif at != null:
-		manager.move(handle, at)
-
-	# The same units play() was given, so a loop just started is shaped to where it already
-	# is, and the def's gain and rolled pitch stay underneath. A false answer (stolen, ended)
-	# is the `is_playing` above starting it again next frame.
-	if handle != 0:
-		manager.shape(handle, db_to_linear(db), float(loop["pitch"]))
-
-	_loops[key] = loop
-
-
-func _drop(key: StringName) -> void:
-	var handle := int((_loops[key] as Dictionary).get("handle", 0))
-
-	if handle != 0:
-		manager.stop(handle)
-
-	_loops.erase(key)
 
 
 ## A loop's state: `{id, handle, db, pitch, playing}`, or empty. [code]&"own"[/code] is your
