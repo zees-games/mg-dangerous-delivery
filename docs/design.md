@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # The design
 
 A person arrives on foot in the lot and walks wherever the land goes ([world.md](world.md)); **at the wheel a player is their truck**, from the bay or the gate to the depot. So gs-vehicle's seat handover (`GSVehicleRide`, the spawner) is not used: `DdTruck` binds a `GSVehicleInstance` and a `GSVehicleWheeled` chassis itself, and `DdGame` calls `drive()` once a tick, the same call the spawner makes.

@@ -14,9 +14,9 @@ Offline play, captured on 2026-12-28.
 
 | | |
 | --- | --- |
-| ![Truck heading up the road](docs/shots/road.jpg)<br>Setting off with a load | ![A route gate](docs/shots/gate.jpg)<br>A route gate: level, load and pay |
-| ![Rain from the cab](docs/shots/rain.jpg)<br>Rain and wind, the road slippery | ![A tornado by the road](docs/shots/tornado.jpg)<br>A tornado on the route |
-| ![The range from above](docs/shots/map.jpg)<br>The whole range from above | |
+| ![Truck heading up the road](https://raw.githubusercontent.com/zees-games/mg-dangerous-delivery/main/docs/shots/road.jpg)<br>Setting off with a load | ![A route gate](https://raw.githubusercontent.com/zees-games/mg-dangerous-delivery/main/docs/shots/gate.jpg)<br>A route gate: level, load and pay |
+| ![Rain from the cab](https://raw.githubusercontent.com/zees-games/mg-dangerous-delivery/main/docs/shots/rain.jpg)<br>Rain and wind, the road slippery | ![A tornado by the road](https://raw.githubusercontent.com/zees-games/mg-dangerous-delivery/main/docs/shots/tornado.jpg)<br>A tornado on the route |
+| ![The range from above](https://raw.githubusercontent.com/zees-games/mg-dangerous-delivery/main/docs/shots/map.jpg)<br>The whole range from above | |
 
 ## Download / Getting started
 
@@ -264,6 +264,18 @@ These games all run on the same GameSpice addons, so they are the best place to 
 | [Look At Me](https://zeesgames.com/look-at-me) | Two dark houses, fifty levels, and witches walking every room. | [mg-look-at-me](https://github.com/zees-games/mg-look-at-me) |
 
 Every game, its maps and its servers: [zeesgames.com](https://zeesgames.com).
+
+## Documentation
+
+- [`docs/comment-notes.md`](docs/comment-notes.md): The longer reasoning that used to sit above code in the files below, kept here when the comment was cut to its summary.
+- [`docs/design.md`](docs/design.md): a player in a truck is their truck; routes as levels in one world; hairpins; the drivetrain (no top-speed ceiling); loads; challenges and oncoming...
+- [`docs/history.md`](docs/history.md): bugs worth recognising again.
+- [`docs/netcode.md`](docs/netcode.md): nothing predicted; the four-byte drive; bodies in snapshots, the rest as JSON; HELLO and client-side weather; ACTs; names; the operator surface.
+- [`docs/not-yet.md`](docs/not-yet.md): what the game does not do yet (Workshop map limits).
+- [`docs/soak.md`](docs/soak.md): the bot soak: ./game.sh soak, what it measures and what it cannot see.
+- [`docs/terrain.md`](docs/terrain.md): the road's mesh and trimesh, and the mountain: the heightfield, the band and why 8 m, cliff tops, drop strips, snow, what is left.
+- [`docs/testing.md`](docs/testing.md): the four suites, the tools (loudness among them), rules, the delivered-pack check.
+- [`docs/world.md`](docs/world.md): the lot as a place; people on foot, walked on their own machine and checked by the world; the camera on foot.
 
 ## Status
 

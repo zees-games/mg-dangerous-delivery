@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # The world: the lot, people on foot, and the routes round it
 
 Christian's first play test (2026-10-11): "Players should be able to spawn into the lot which shows all the trucks … go up to a person or hit a key to buy the vehicles. This allows players to socialize in the lot and look in the distance to see other players." Until then the lot was a menu and a player was their truck from the first frame.

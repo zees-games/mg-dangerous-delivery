@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # The netcode
 
 `game/net/`, `game/dd_module.gd` (a `GSGameModule`), `game/dd_services.gd` (chat all/admin/whisper, push-to-talk voice, moderation over `GSGameServices`).

@@ -1,3 +1,5 @@
+<p align="right"><a href="../README.md">← Back to README</a></p>
+
 # mg-dangerous-delivery docs
 
 | File | What it covers |
