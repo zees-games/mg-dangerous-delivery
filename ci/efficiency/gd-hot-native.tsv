@@ -8,13 +8,10 @@ game/dd_ambience.gd::cvar_types::hot_gdscript	6
 game/dd_audio.gd::_buffer::hot_gdscript	3
 game/dd_audio.gd::_chime_tone::hot_gdscript	6
 game/dd_audio.gd::_def::hot_gdscript	8
-game/dd_audio.gd::_drop::hot_gdscript	4
 game/dd_audio.gd::_engine_loop::hot_gdscript	7
 game/dd_audio.gd::_hiss_burst::hot_gdscript	7
 game/dd_audio.gd::_noise_loop::hot_gdscript	15
-game/dd_audio.gd::_process::hot_gdscript	27
 game/dd_audio.gd::_rumble_burst::hot_gdscript	9
-game/dd_audio.gd::_shape::hot_gdscript	20
 game/dd_audio.gd::_siren::hot_gdscript	7
 game/dd_audio.gd::_squeal_loop::hot_gdscript	9
 game/dd_audio.gd::_wav::hot_gdscript	12
