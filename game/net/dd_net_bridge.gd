@@ -593,33 +593,12 @@ func broadcast_weather() -> void:
 
 
 func _send_trip(key: StringName) -> void:
-	var peer := peer_of(key)
-
-	if peer <= 0 or not _ready_peers.has(peer):
-		return
-
-	_tell(peer, DdEvents.Kind.TRIP, trip_view_of(key))
+	GSSimDeliveryTick.send_trip(self, key)
 
 
 ## What a driver's HUD shows, from the trip the server holds.
 func trip_view_of(key: StringName) -> Dictionary:
-	var driver: DdGame.Driver = game.drivers.get(key, null)
-
-	if driver == null or not driver.on_road():
-		return {"on_road": false}
-
-	var trip: DdTrip = driver.trip
-	var road = game.routes[trip.route_id]
-	var zone_id: String = road.zone_at(trip.distance)
-	return {
-		"on_road": true, "route": String(trip.route_id), "state": trip.state_name(),
-		"stage": trip.stage, "stages": trip.stages, "distance": trip.distance,
-		"fraction": trip.distance / maxf(road.length(), 1.0), "cargo": trip.cargo,
-		"offer": trip.pay_now(game.config), "falls": trip.falls, "paid": trip.paid,
-		"zone": str((road.doc.get("zones", {}) as Dictionary).get(zone_id, {}).get("name", "")),
-		"solo": driver.solo, "cargo_name": str(game.cargo.get_load(trip.cargo_id).get("name", "")),
-		"gear": int((driver.truck as DdTruck).gauge().get("gear", 0)) if driver.truck is DdTruck else 0,
-	}
+	return GSSimDeliveryTick.trip_view(self, key)
 
 
 ## The world is on another mountain: every client rebuilds the roads from the documents, as
