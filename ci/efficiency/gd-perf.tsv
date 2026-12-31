@@ -446,7 +446,6 @@ game/dd_route_scenery.gd::texture::string_build	1
 game/dd_services.gd::_chat_channels::alloc	1
 game/dd_services.gd::_chat_channels::untyped_array	1
 game/dd_services.gd::_chat_rules::alloc	1
-game/dd_services.gd::bridge_key::dynamic_call	1
 game/dd_settings.gd::spec_for::alloc	4
 game/dd_terrain.gd::<members>::untyped_array	2
 game/dd_terrain.gd::_blur::alloc	1

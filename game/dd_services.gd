@@ -3,8 +3,6 @@ extends GSGameServices
 ## Chat, voice and moderation over gs-game's base: what this game decides about them.
 ## Solo does not touch any of it: solo is about trucks, not people.
 
-const DdGame := preload("dd_game.gd")
-
 const CH_ALL := &"all"
 const CH_ADMIN := &"admin"
 const CH_WHISPER := &"whisper"
@@ -80,20 +78,3 @@ static func voice_format() -> GSVoiceConfig:
 	config.proximity_range = PROXIMITY_RANGE
 	config.max_bytes_per_second = 6144
 	return config
-
-
-## Where a peer's truck is, or the origin for somebody in the lot.
-@warning_ignore("native_method_override")
-func _position_of(peer_id: int) -> Vector3:
-	var world := game as DdGame
-	var key: StringName = bridge_key(peer_id)
-
-	if world == null or key == &"":
-		return Vector3.ZERO
-
-	var driver: DdGame.Driver = world.drivers.get(key, null)
-	return (driver.truck as Node3D).global_position if driver != null and driver.truck != null else Vector3.ZERO
-
-
-func bridge_key(peer_id: int) -> StringName:
-	return link.get("bridge").call("key_of_peer", peer_id) if link != null and link.get("bridge") != null else &""

@@ -444,10 +444,8 @@ game/dd_seated_actions.gd::play_action::hot_gdscript	3
 game/dd_seated_actions.gd::skeleton::hot_gdscript	1
 game/dd_services.gd::_chat_channels::hot_gdscript	19
 game/dd_services.gd::_chat_rules::hot_gdscript	14
-game/dd_services.gd::_position_of::hot_gdscript	6
 game/dd_services.gd::_services_name::hot_gdscript	1
 game/dd_services.gd::_voice_config::hot_gdscript	1
-game/dd_services.gd::bridge_key::hot_gdscript	1
 game/dd_services.gd::voice_format::hot_gdscript	12
 game/dd_settings.gd::spec_for::hot_gdscript	20
 game/dd_spawn_edit.gd::model_for::hot_gdscript	5
