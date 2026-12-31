@@ -640,7 +640,7 @@ static func new_chat() -> GSGameChatClient:
 	]
 	box.max_length = DdServices.MAX_LINE
 	box.voice_config = DdServices.voice_format()
-	# This bridge's `send_voice` is the server's `(peer_id, bytes)`; the client half is this.
+	# This bridge sends a frame up through its own method.
 	box.voice_method = &"send_voice_up"
 	return box
 

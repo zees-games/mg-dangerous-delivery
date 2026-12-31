@@ -527,6 +527,7 @@ var _bot_pool: Array = GSBotNames.POOL
 var _bot_fallback: Array = GSBotNames.POOL
 
 
+@warning_ignore("native_method_override")
 func _on_say_requested(peer_id: int, channel_id: StringName, text: String) -> void:
 	if services == null:
 		return

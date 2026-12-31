@@ -256,6 +256,7 @@ func _send_garage(key: StringName) -> void:
 	GSSimDeliveryTick.send_garage(self, key)
 
 
+@warning_ignore("native_method_override")
 func notice(peer_id: int, text: String) -> void:
 	GSSimDeliveryTick.notice(self, peer_id, text)
 
@@ -264,21 +265,25 @@ func _say_to(key: StringName, text: String, tone: String) -> void:
 	GSSimDeliveryTick.say_to(self, key, text, tone)
 
 
-func _broadcast(kind: int, data: Dictionary) -> void:
+@warning_ignore("native_method_override")
+func _broadcast(kind: int, data: Variant) -> void:
 	GSSimDeliveryTick.broadcast(self, kind, data)
 
 
 ## One peer, never zero: `net.send(msg, 0)` is a broadcast in gs-net.
-func _tell(peer_id: int, kind: int, data: Dictionary) -> void:
+@warning_ignore("native_method_override")
+func _tell(peer_id: int, kind: int, data: Variant) -> void:
 	GSSimDeliveryTick.tell(self, peer_id, kind, data)
 
 
 
+@warning_ignore("native_method_override")
 func receive_input(peer_id: int, payload: PackedByteArray) -> GSResult:
 	return GSSimDeliveryTick.receive_input(self, peer_id, payload)
 
 
-func _on_request(message: GSNetMessage) -> void:
+@warning_ignore("native_method_override")
+func _on_request(message: Object) -> void:
 	GSSimDeliveryTick.request(self, message)
 
 
@@ -289,6 +294,7 @@ func act(key: StringName, args: Dictionary) -> GSResult:
 
 
 
+@warning_ignore("native_method_override")
 func ask_ready() -> void:
 	_ask(DdEvents.Ask.READY, {})
 
@@ -297,7 +303,8 @@ func ask_act(action: String, args: Dictionary = {}) -> void:
 	GSSimDeliveryTick.ask_act(self, action, args)
 
 
-func _ask(kind: int, data: Dictionary) -> void:
+@warning_ignore("native_method_override")
+func _ask(kind: int, data: Variant) -> void:
 	GSSimDeliveryTick.ask(self, kind, data)
 
 
@@ -306,7 +313,8 @@ func client_tick(tick: int, command: GSVehicleCommand) -> void:
 	GSSimDeliveryTick.client_tick(self, tick, command)
 
 
-func _on_event(message: GSNetMessage) -> void:
+@warning_ignore("native_method_override")
+func _on_event(message: Object) -> void:
 	GSSimDeliveryTick.event(self, message)
 
 
@@ -318,10 +326,12 @@ func _drop_mirror_truck(key: StringName) -> void:
 	GSSimDeliveryTick.drop_mirror(self, key, false)
 
 
+@warning_ignore("native_method_override")
 func send_chat(peer_id: int, wire: Dictionary) -> void:
 	GSSimDeliveryTick.send_chat(self, peer_id, wire)
 
 
+@warning_ignore("native_method_override")
 func receive_voice(peer_id: int, payload: PackedByteArray) -> GSResult:
 	return GSSimDeliveryTick.receive_voice(self, peer_id, payload)
 
@@ -332,12 +342,9 @@ func send_voice_up(payload: PackedByteArray) -> void:
 
 
 ## A chat line from this client. The services judge it on the server.
+@warning_ignore("native_method_override")
 func ask_say(channel_id: StringName, text: String) -> void:
 	GSSimDeliveryTick.ask_say(self, channel_id, text)
-
-
-func send_voice(peer_id: int, payload: PackedByteArray) -> void:
-	GSSimDeliveryTick.send_voice(self, peer_id, payload)
 
 
 func entity_count() -> int:

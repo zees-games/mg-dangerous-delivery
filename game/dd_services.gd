@@ -83,6 +83,7 @@ static func voice_format() -> GSVoiceConfig:
 
 
 ## Where a peer's truck is, or the origin for somebody in the lot.
+@warning_ignore("native_method_override")
 func _position_of(peer_id: int) -> Vector3:
 	var world := game as DdGame
 	var key: StringName = bridge_key(peer_id)
