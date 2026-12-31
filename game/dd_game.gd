@@ -1452,44 +1452,12 @@ func _park(driver: Driver, seated_now: bool, near: Vector3 = Vector3.INF) -> boo
 
 
 func _physics_process(delta: float) -> void:
-	# Covered: only the engine's own bodies settle; no trip clock, rock or weather runs.
-	if hold_clock.is_valid() and hold_clock.call():
-		return
-
-	step(delta)
+	GSSimDeliveryTick.physics(self, delta)
 
 
 ## One tick of the world. The server's module calls it; offline, the physics frame does.
 func step(delta: float) -> void:
-	tick += 1
-	_now += delta
-	_refresh_weather(false)
-
-	if _native_tick == null:
-		return
-
-	# The oncoming cars run on the tick's schedule and stop for trucks, which a mirror has too,
-	# so a mirror moves them as well.
-	_native_tick.step_traffic(self, routes, tick, tick_rate)
-
-	if not authoritative:
-		return
-
-	if _native_stand_ins != null:
-		for row: Array[Variant] in _native_stand_ins.step(self, delta) as Array:
-			_on_stand_in_asks(row)
-
-	_native_tick.follow_routes(seed_value, routes)
-
-	for row: Array[Variant] in _native_tick.step(self, delta) as Array:
-		_on_tick_event(row)
-
-	if disasters != null:
-		disasters.step_hazards(delta)
-
-	if toys != null and toys.count() > 0 and delta > 0.0:
-		var _pushed: int = _native_tick.push_walkers(self, delta, toys)
-		toys.advance(delta)
+	GSSimDeliveryTick.run_world(self, delta)
 
 
 ## The driver tick, in gs-sim: trucks, trailers, weather on the road, falls, wrecks and boulders.
@@ -1507,52 +1475,7 @@ func _make_delivery() -> RefCounted:
 
 ## One thing the native tick reported, in the order it happened: the game's rules for it.
 func _on_tick_event(row: Array[Variant]) -> void:
-	var what: String = row[0]
-
-	match what:
-		"bridges":
-			bridge_moved.emit(row[1], row[2])
-			return
-		"boulder":
-			var road := routes[row[1]] as DdRoute
-			_drop_boulder(row[1], road, road.boulder_sites[row[2]], row[3])
-			return
-		"boulder_gone":
-			var body := row[1] as RigidBody3D
-			boulders.erase(body)
-
-			if body != null:
-				boulder_gone.emit(body)
-				body.queue_free()
-			return
-
-	var driver: Driver = drivers.get(row[1])
-
-	if driver == null:
-		return
-
-	match what:
-		"stage":
-			stage_reached.emit(driver.key, int(row[2]))
-		"put_at":
-			_put_at(driver, (driver.trip as DdTrip).stage)
-			put_back.emit(driver.key)
-		"unghost":
-			_refresh_exceptions()
-		"fall":
-			_fall(driver, row[2])
-		"deliver":
-			_deliver(driver)
-		"respawn":
-			var was_on_foot := driver.on_foot
-			_remove_truck(driver)
-
-			if not _park(driver, not was_on_foot):
-				_put_on_foot(driver, spawn_transform(driver))
-
-			put_back.emit(driver.key)
-		"crash":
-			_on_crashed(driver)
+	GSSimDeliveryTick.tick_event(self, row)
 
 
 ## A truck that went over the edge or blew up starts to come apart.
@@ -1635,19 +1558,7 @@ func _held() -> GSVehicleCommand:
 
 
 func _fall(driver: Driver, why: String) -> void:
-	var trip: DdTrip = driver.trip
-
-	# A driver behind their loading cover is put back all the same (a truck off the mountain
-	# cannot stay there), but the fall costs them neither the count nor the load.
-	if can_be_harmed(driver.key):
-		trip.falls += 1
-		trip.cargo = maxf(trip.cargo - config.fall_cargo_loss, 0.0)
-
-	trip.state = DdTrip.State.FALLEN
-	trip.wait = config.respawn_seconds
-	trip.flipped_for = 0.0
-	trip.hung_for = 0.0
-	fell.emit(driver.key, why)
+	GSSimDeliveryTick.fall(self, driver, why)
 
 
 ## Whether [param driver_key] may lose load or count a fall now: false while their client is
@@ -1831,66 +1742,11 @@ func stand_in_skill() -> GSBotProfile:
 
 ## What a stand-in does that the game's rules decide, `[what, key, ...]`.
 func _on_stand_in_asks(row: Array[Variant]) -> void:
-	var key: StringName = row[1]
-	var driver: Driver = drivers.get(key)
-
-	if driver == null:
-		return
-
-	var what: String = row[0]
-
-	match what:
-		"start":
-			var _started := start_trip(key, row[2])
-		"end":
-			end_trip(key)
-			driver.idle = 1.0
-		"walk":
-			var _taken := walk(key, row[2], float(row[3]))
-		"board":
-			var done := get_in(key) if roaming(driver) else drive_off(key, StringName(bank.account(key)["truck"]))
-			# Every bay full, or the truck gone from under it: a moment, and the errand is worked
-			# out again from wherever it stands.
-			driver.idle = STAND_IN_SEAT_WAIT if done.ok else 3.0
-		"planned":
-			GSLog.debug(CHANNEL, "a stand-in drives to a gate", {"driver": driver.name, "route": row[2]})
-		"accept":
-			# Refused (a route locked under it): the next tick chooses again from here.
-			var _accepted := accept(key)
-			driver.bot_planned = null
-		"lost":
-			GSLog.debug(CHANNEL, "a stand-in lost its way to a gate; back to a bay", {"driver": driver.name, "route": String(driver.bot_route), "sunk": row[2]})
-			_remove_truck(driver)
-
-			if not _park(driver, true):
-				_put_on_foot(driver, spawn_transform(driver))
-
-			put_back.emit(key)
+	GSSimDeliveryTick.stand_in_event(self, row)
 
 
 func _refresh_weather(force: bool) -> void:
-	# Once a second is plenty: the weather holds for minutes.
-	if not force and tick % maxi(tick_rate, 1) != 0:
-		return
-
-	for id: StringName in routes:
-		var zones: Dictionary = documents[id].get("zones", {})
-
-		# Forced weather paints the stretches no zone names as well.
-		if force:
-			var forced_sky := int(forced_weather.get("sky", DdWeather.CLEAR))
-			(routes[id] as DdRoute).paint_zone("", forced_sky == DdWeather.SNOW, forced_sky == DdWeather.RAIN)
-
-		for zone: String in zones:
-			var key := "%s|%s" % [id, zone]
-			var now := forced_weather.duplicate() if not forced_weather.is_empty() \
-				else DdWeather.at(seed_value, key, zones[zone], tick, tick_rate, config.weather_frequency, config.storm_chance, config.fog_chance, config.weather_period_sec)
-			var was: Dictionary = weather.get(key, {})
-
-			if was != now:
-				weather[key] = now
-				(routes[id] as DdRoute).paint_zone(zone, int(now["sky"]) == DdWeather.SNOW, int(now["sky"]) == DdWeather.RAIN)
-				weather_changed.emit(id, zone, now)
+	GSSimDeliveryTick.refresh_weather(self, force)
 
 
 ## Every zone to [param sky] ("clear", "rain", "snow", "storm", "fog") with or without wind;

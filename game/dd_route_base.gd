@@ -434,47 +434,13 @@ func pose_at(d: float) -> Transform3D:
 ## then back at the top. Runs start on the tick's schedule, so a late joiner agrees; within a run
 ## a car stops for a [param trucks] position in its lane (route-local), as a kinematic one would shove it.
 func step_traffic(tick: int, tick_rate: int, trucks: PackedVector3Array = PackedVector3Array()) -> void:
-	var road := road_native()
-	_car_at = PackedVector3Array()
-
-	if road == null or _cars.is_empty():
-		return
-
-	if not _cars_told:
-		_cars_told = true
-		_setup_cars(road)
-
-	_car_at = road.step_cars(float(tick) / float(maxi(tick_rate, 1)), trucks)
-
-
-## Hands gs-sim this road's cars and their schedule, once after a build.
-func _setup_cars(road: RefCounted) -> void:
-	var rows := PackedFloat64Array()
-
-	for k in _cars.size():
-		var spec: Dictionary[Variant, Variant] = traffic[k]
-		rows.append_array(PackedFloat64Array([float(spec["from"]), float(spec["to"]), float(spec["speed"]), float(spec["phase"]), float(spec["lateral"])]))
-
-	road.set_yield(TRAFFIC_BEHIND, TRAFFIC_YIELD, TRAFFIC_LANE)
-	road.set_cars(_cars, rows, TRAFFIC_GAP, CAR_SIZE.y * 0.5 + 0.15, Vector3(0.0, _lowest_y - SKIRT_DEPTH - 50.0, 0.0))
+	GSSimDeliveryTick.traffic_tick(self, tick, tick_rate, trucks)
 
 
 ## This road's samples in gs-sim (`GSSimRoad`), written again when the road has more or fewer of them; null for
 ## a road with none and, with an error once, without the library.
 func road_native() -> RefCounted:
-	if _native_size != points.size():
-		_build_road_native()
-
-	return _native
-
-
-func _build_road_native() -> void:
-	_native = null if points.is_empty() else GSNativeHooks.make(&"GSSimRoad", "trucks do not find their road")
-	_native_size = points.size()
-	_cars_told = false
-
-	if _native != null:
-		_native.set_samples(points, distances, yaws)
+	return GSSimDeliveryTick.road_samples(self)
 
 
 ## Where each oncoming car on the road is as of the last [method step_traffic], route-local:

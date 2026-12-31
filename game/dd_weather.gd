@@ -16,26 +16,7 @@ const SNOW := 2
 ## Storm and fog are the same draw one roll deeper, hashed from their own salts so older draws did not move; snow is drawn before rain.
 ## [param zone] is the document's zone chances; [param frequency] multiplies every chance.
 static func at(seed_value: int, zone_id: String, zone: Dictionary, tick: int, tick_rate: int, frequency: float = 1.0, storm_chance: float = 0.0, fog_chance: float = 0.0, period_sec: float = PERIOD_SECONDS) -> Dictionary:
-	if zone.is_empty():
-		return {"sky": CLEAR, "wind": false, "storm": false, "fog": false}
-
-	var period := int(floor(float(tick) / (period_sec * float(maxi(tick_rate, 1)))))
-	var sky := CLEAR
-
-	if _roll(seed_value, zone_id, period, 1) < float(zone.get("snow", 0.0)) * frequency:
-		sky = SNOW
-	elif _roll(seed_value, zone_id, period, 2) < float(zone.get("rain", 0.0)) * frequency:
-		sky = RAIN
-
-	var windy := _roll(seed_value, zone_id, period, 3) < float(zone.get("wind", 0.0)) * frequency
-	var storm := sky == RAIN and _roll(seed_value, zone_id, period, 6) < storm_chance * frequency
-	var fog := sky != SNOW and _roll(seed_value, zone_id, period, 7) < fog_chance * frequency
-	return {"sky": sky, "wind": windy or storm, "storm": storm, "fog": fog}
-
-
-## A number in [0, 1) from the inputs alone. The same on every machine and every run.
-static func _roll(seed_value: int, zone_id: String, period: int, salt: int) -> float:
-	return unit("%d|%s|%d|%d" % [seed_value, zone_id, period, salt])
+	return GSSimDeliveryTick.zone_weather(seed_value, zone_id, zone, tick, tick_rate, frequency, storm_chance, fog_chance, period_sec)
 
 
 ## A number in [0, 1) from [param text], well mixed.
