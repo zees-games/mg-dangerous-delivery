@@ -228,72 +228,18 @@ static func _panel(color: Color, edge: Color = Color(0, 0, 0, 0)) -> StyleBoxFla
 ## One frame of a trip. [param facts] carries what the client knows:
 ## stage, stages, fraction, cargo, speed (m/s), offer, weather {sky, wind}, zone name, state.
 func show_trip(facts: Dictionary) -> void:
-	_bar.visible = true
-	_cargo.visible = true
-	_speed_plate.visible = true
-	var state := str(facts.get("state", "driving"))
-	_stage.text = "STAGE %d/%d" % [int(facts.get("stage", 0)) + (0 if state == "delivered" else 1), int(facts.get("stages", 1))]
-
-	if state == "delivered":
-		_stage.text = "DELIVERED"
-
-	_bar.value = clampf(float(facts.get("fraction", 0.0)), 0.0, 1.0)
-	var cargo := float(facts.get("cargo", 1.0))
-	var load_name := str(facts.get("cargo_name", ""))
-	_cargo.text = ("%s %d%%" % [load_name.to_upper(), int(round(cargo * 100.0))]) if load_name != "" else "CARGO %d%%" % int(round(cargo * 100.0))
-	# The theme's words while the load is fine, the accent's warnings as it goes.
-	if cargo > 0.6:
-		_cargo.remove_theme_color_override("font_color")
-	else:
-		_cargo.add_theme_color_override("font_color", Color(1.0, 0.75, 0.3) if cargo > 0.3 else colour(&"low"))
-	_offer.text = "Pays $%d on delivery" % int(facts.get("offer", 0)) if state != "delivered" else ""
-	# The gear beside the speed: a climb taken in third is a climb, not a cap.
-	var gear := int(facts.get("gear", 0))
-	var gear_text := "" if not facts.has("gear") else ("   R" if gear < 0 else ("   N" if gear == 0 else "   %d" % gear))
-	_speed.text = "%d km/h%s" % [int(round(absf(float(facts.get("speed", 0.0))) * 3.6)), gear_text]
-
-	var weather: Dictionary = facts.get("weather", {})
-	var words := PackedStringArray()
-	var sky := int(weather.get("sky", DdWeather.CLEAR))
-
-	if sky == DdWeather.SNOW:
-		words.append("SNOW: grip low")
-	elif bool(weather.get("storm", false)):
-		words.append("STORM: slippery, gusts")
-	elif sky == DdWeather.RAIN:
-		words.append("RAIN: slippery")
-
-	if bool(weather.get("fog", false)):
-		words.append("FOG: low visibility")
-
-	if bool(weather.get("wind", false)) and not bool(weather.get("storm", false)):
-		words.append("WIND")
-
-	var zone := str(facts.get("zone", ""))
-	_sky.text = ("%s — %s" % [zone, ", ".join(words)]) if not words.is_empty() and zone != "" else (", ".join(words) if not words.is_empty() else zone)
+	GSSimDeliveryTick.show_trip(self, facts)
 
 
 ## Off a road (on foot, or driving round the world): the strip names where they are, and the
 ## trip's numbers and the bar are put away. [param where] is the strip's words.
 func show_off_road(where: String, speed_ms: float = -1.0) -> void:
-	_stage.text = where
-	_bar.visible = false
-	_cargo.visible = false
-	_offer.text = ""
-	_sky.text = ""
-	_speed_plate.visible = speed_ms >= 0.0
-
-	if speed_ms >= 0.0:
-		_speed.text = "%d km/h" % int(round(absf(speed_ms) * 3.6))
+	GSSimDeliveryTick.show_off_road(self, where, speed_ms)
 
 
 ## What the use key does now, or "" for nothing.
 func show_prompt(text: String) -> void:
-	if _prompt == null:
-		return
-
-	var parts := prompt_parts(text)
-	_prompt.show_prompt(parts[0], parts[1])
+	GSSimDeliveryTick.show_prompt(self, text)
 
 
 ## "E  Get out" as `["Get out", "E"]`: a short word before two spaces is the key; a sentence has none.
@@ -332,9 +278,4 @@ func message() -> String:
 
 
 func _process(delta: float) -> void:
-	if _message_left > 0.0:
-		_message_left -= delta
-		_message.modulate.a = clampf(_message_left / 0.4, 0.0, 1.0)
-
-		if _message_left <= 0.0:
-			_message.text = ""
+	GSSimDeliveryTick.hud_frame(self, delta)

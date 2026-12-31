@@ -254,8 +254,7 @@ func refresh(view: Dictionary) -> void:
 
 
 func _process(delta: float) -> void:
-	if visible:
-		make_room(delta)
+	GSSimDeliveryTick.garage_frame(self, delta)
 
 
 ## Everything drawn over the lot by somebody else (the shell's ballot panels) as one rect in
@@ -285,50 +284,7 @@ func covered_rect() -> Rect2:
 ## Where the lot's left and right edges belong, in this Control's coordinates: centred, or left
 ## of whatever covers it. See [constant COVER_GROUP]. [param delta] 0 snaps there.
 func make_room(delta: float = 0.0) -> void:
-	if _frame == null or size.x <= 0.0:
-		return
-
-	# Never wider or taller than the window, less a margin: a fixed 1120 x 600 lot centred in a
-	# smaller window ran off both sides (the first play test's "OUTES", 1:16). Every column
-	# wraps and scrolls, so a smaller lot loses nothing but room.
-	var fit := fitted_size()
-	var width := fit.x
-	var home := Rect2((size - fit) * 0.5, fit)
-	var target := Vector2(home.position.x, home.end.x)
-	var cover := covered_rect()
-
-	if cover.has_area() and cover.intersects(home):
-		var right := cover.position.x - ROOM_GAP
-		var left := maxf(ROOM_GAP, minf(home.position.x, right - width))
-
-		if right - left >= LOT_MIN_WIDTH:
-			target = Vector2(left, right)
-
-	_room_target = target
-	var half := size.x * 0.5
-	var want := Vector2(target.x - half, target.y - half)
-	var have := Vector2(_frame.offset_left, _frame.offset_right)
-	var now := want if delta <= 0.0 or have.distance_to(want) < 0.5 else have.lerp(want, 1.0 - exp(-ROOM_SPEED * delta))
-	_frame.offset_left = now.x
-	_frame.offset_right = now.y
-
-	# Up and down: clear of the chat log. See [member chat_window].
-	var target_y := Vector2(home.position.y, home.end.y)
-	var log_rect := chat_log_rect()
-
-	if log_rect.has_area() and log_rect.position.y < home.end.y + ROOM_GAP \
-			and log_rect.position.x < target.y and log_rect.end.x > target.x:
-		var bottom := log_rect.position.y - ROOM_GAP
-		var top := maxf(ROOM_GAP, minf(home.position.y, bottom - fit.y))
-		target_y = Vector2(top, maxf(bottom, top + LOT_MIN_HEIGHT))
-
-	_room_target_y = target_y
-	var half_y := size.y * 0.5
-	var want_y := Vector2(target_y.x - half_y, target_y.y - half_y)
-	var have_y := Vector2(_frame.offset_top, _frame.offset_bottom)
-	var now_y := want_y if delta <= 0.0 or have_y.distance_to(want_y) < 0.5 else have_y.lerp(want_y, 1.0 - exp(-ROOM_SPEED * delta))
-	_frame.offset_top = now_y.x
-	_frame.offset_bottom = now_y.y
+	GSSimDeliveryTick.make_room(self, delta)
 
 
 ## The rows the chat log is drawing right now, in this Control's coordinates, or an empty rect.

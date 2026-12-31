@@ -524,51 +524,7 @@ func _wire_map(world: DdGame) -> void:
 
 
 func _game_tick(_tick: int, delta: float) -> void:
-	if vote != null:
-		vote.advance(delta)
-
-		if vote.is_waiting_for_road() and not _anyone_hauling():
-			vote.note_road_clear()
-
-	_since_roster += delta
-
-	if _since_roster < ROSTER_INTERVAL:
-		return
-
-	_since_roster = 0.0
-	_keep_bots()
-
-
-## Stand-ins by [GSBotQuota]: in its default fill mode, `bot_quota` less one for each person.
-## They are there so the mountain is not empty, and a person who arrives takes one's place.
-func _keep_bots() -> void:
-	var world := game as DdGame
-
-	if world == null or bridge == null or _quota == null:
-		return
-
-	# People only. A stand-in put in by hand through the bridge is never in `_bot_keys`, so it
-	# is left alone and outside the count. A leaver is gone from `drivers` the moment the
-	# bridge lets them go, so nobody half-disconnected is counted.
-	var humans := 0
-
-	for key: StringName in world.drivers:
-		if not (world.drivers[key] as DdGame.Driver).is_bot:
-			humans += 1
-
-	for i in range(_bot_keys.size() - 1, -1, -1):
-		if not world.drivers.has(_bot_keys[i]):
-			_bot_keys.remove_at(i)
-
-	var slots: int = server.config.max_players if server != null and server.config != null else -1
-	var wanted := _quota.wanted(humans, slots)
-
-	while _bot_keys.size() < wanted:
-		_bot_keys.append(bridge.call("add_bot", _bot_name(world)))
-
-	# Newest first, so the stand-ins that have been driving longest keep driving.
-	while _bot_keys.size() > wanted:
-		bridge.call("remove_bot", _bot_keys.pop_back())
+	GSSimDeliveryTick.module_tick(self, delta)
 
 
 ## A name for a stand-in from gs-bot's pool that nobody on the mountain has, so the board
