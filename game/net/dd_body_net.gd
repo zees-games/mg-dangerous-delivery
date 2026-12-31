@@ -10,17 +10,3 @@ var body: Node3D = null
 
 var net_position: Vector3 = Vector3.ZERO
 var net_rotation: Quaternion = Quaternion.IDENTITY
-
-
-func _register_net_vars() -> void:
-	DdMirror.bind(self, "dd_body_net.gd", "body")
-	replicate(&"net_position", GSNetVar.Type.VECTOR3_POSITION).interpolated().server_driven()
-	replicate(&"net_rotation", GSNetVar.Type.QUATERNION).bits(10).interpolated().server_driven()
-
-
-func pull() -> void:
-	DdMirror.pull(self)
-
-
-func _draw() -> void:
-	DdMirror.draw(self)
