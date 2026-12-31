@@ -23,23 +23,10 @@ func _init(p_kind: int = 0, p_body: PackedByteArray = PackedByteArray()) -> void
 func _type_name() -> StringName:
 	return NAME
 
-
-func _validate() -> GSResult:
-	if kind < 0 or kind >= DdEvents.Kind.size():
-		return GSResult.fail(GSError.CODE_INVALID, "Unknown event kind %d." % kind)
-
-	return GSResult.success(true)
-
-
 ## Whether every [enum DdEvents.Kind] fits in [constant KIND_BITS]. What a check reads: the writer
 ## masks a value to its field, so a kind past it goes out as a smaller one and nothing errors.
 static func fits() -> bool:
 	return int(DdEvents.Kind.values().max()) < (1 << KIND_BITS)
-
-
-func reader() -> GSNetReader:
-	return GSNetReader.new(body)
-
 
 func _to_string() -> String:
 	return "DdEvent(%s, %d bytes)" % [DdEvents.kind_name(kind), body.size()]
