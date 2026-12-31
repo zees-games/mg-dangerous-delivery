@@ -6,7 +6,7 @@ const DdEvents := preload("dd_events.gd")
 ## None is a per-tick intent: firing is a BUTTON because it must be ordered against movement; these happen once and must not be lost.
 
 const NAME := &"delivery.request"
-const _kind_limit := DdEvents.Ask.size()
+var _kind_limit: int = DdEvents.Ask.size()
 const KIND_BITS := 4
 const MAX_BODY := 2048
 

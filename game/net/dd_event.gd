@@ -5,7 +5,7 @@ const DdEvents := preload("dd_events.gd")
 ## Anything the authority tells a client that is not a snapshot. Reliable, to clients.
 
 const NAME := &"delivery.event"
-const _kind_limit := DdEvents.Kind.size()
+var _kind_limit: int = DdEvents.Kind.size()
 const KIND_BITS := 5
 const MAX_BODY := 140000
 

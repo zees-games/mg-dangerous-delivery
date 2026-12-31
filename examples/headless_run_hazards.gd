@@ -145,7 +145,7 @@ func _test_solo_in_a_shell() -> void:
 			paid[0] = pay)
 	if me.on_road():
 		for i in (me.trip as DdTrip).stages - 1:
-			var _s := world.skip(key)
+			var _s: GSResult = world.skip(key)
 		me.assisted = true
 		me.idle = 999.0
 		me.autopilot = GSVehicleDriver.new()
@@ -178,7 +178,7 @@ func _test_a_trailer() -> void:
 	var truck := me.truck as Node3D
 	var gap := truck.global_position.distance_to(trailer.global_position)
 	_check((me.trip as DdTrip).distance > 12.0 and gap < 9.0, "the trailer follows it up the road (%.0f m along, %.1f m behind)" % [(me.trip as DdTrip).distance, gap])
-	var _r := game.respawn(&"semi")
+	var _r: GSResult = game.respawn(&"semi")
 	await _seconds(0.8)
 	_check(absf(trailer.angle_to(truck)) < 10.0 and truck.global_position.distance_to(trailer.global_position) < 9.0,
 		"and is put back straight behind it after a respawn (%.1f degrees)" % trailer.angle_to(truck))

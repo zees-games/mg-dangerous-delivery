@@ -71,7 +71,7 @@ func _wire_vote_callbacks(world: DdGame) -> void:
 		elif server != null:
 			server.broadcast_message(line)
 	vote.is_admin_fn = func(voter: StringName) -> bool:
-		var session := server.session_by_userid(String(voter).to_int()) if server != null else null
+		var session: GSClientSession = server.session_by_userid(String(voter).to_int()) if server != null else null
 		return session != null and session.has_permission(GSAdminFlags.CHANGEMAP)
 	vote.busy_fn = func() -> bool:
 		return server != null and server.votes != null and server.votes.is_active()
@@ -86,7 +86,7 @@ func _wire_vote_callbacks(world: DdGame) -> void:
 				&"", "", float(state.get("seconds", -1.0)), MOUNTAIN_BALLOT_TOPIC, data
 			))
 	vote.people_fn = func(voter: StringName) -> Dictionary:
-		var session := server.session_by_userid(String(voter).to_int()) if server != null else null
+		var session: GSClientSession = server.session_by_userid(String(voter).to_int()) if server != null else null
 
 		if session == null:
 			return {}

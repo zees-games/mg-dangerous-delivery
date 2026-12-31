@@ -147,7 +147,7 @@ func remove_peer(peer_id: int) -> void:
 				_key_of_session.erase(session_id)
 
 	if net != null and net.peers().has(peer_id):
-		var _gone := net.remove_peer(peer_id)
+		var _gone: Array[GSNetIdentity] = net.remove_peer(peer_id)
 
 
 func remove_bot(key: StringName) -> void:

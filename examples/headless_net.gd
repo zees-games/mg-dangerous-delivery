@@ -458,7 +458,7 @@ func _test_one_account_twice() -> void:
 	var saved := _server_bridge.key_fn
 	_server_bridge.key_fn = func(_peer: int, _session: int) -> StringName: return key
 	var drivers_before := _server_game.drivers.size()
-	var entities_before := _server_net.registry.all().size()
+	var entities_before: int = _server_net.registry.all().size()
 	var dropped: Array = []
 	var on_drop := func(peer: int, which: StringName) -> void: dropped.append([peer, which])
 	_server_bridge.superseded.connect(on_drop)
@@ -583,8 +583,8 @@ func _test_the_remote_workbench() -> void:
 	cnet.messages.seal()
 	var remote := swb.serve_remote(snet)
 	_check(started.ok and made.ok and remote != null and slink != null and clink != null, "the server's workbench serves the remote frame and the profile link")
-	snet.send_fn = func(_p: int, b: PackedByteArray, _d: int) -> void: var _r := cnet.receive(b, 1)
-	cnet.send_fn = func(_p: int, b: PackedByteArray, _d: int) -> void: var _r := snet.receive(b, CLIENT_PEER)
+	snet.send_fn = func(_p: int, b: PackedByteArray, _d: int) -> void: var _r: GSResult = cnet.receive(b, 1)
+	cnet.send_fn = func(_p: int, b: PackedByteArray, _d: int) -> void: var _r: GSResult = snet.receive(b, CLIENT_PEER)
 	var _s := snet.start()
 	var _c := cnet.start()
 	snet.add_peer(CLIENT_PEER)

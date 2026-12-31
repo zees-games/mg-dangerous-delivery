@@ -555,7 +555,7 @@ func _test_every_start() -> void:
 			var trip: DdTrip = me.trip
 			for stage in trip.stages:
 				if stage > 0:
-					var _k := game.skip(&"t")
+					var _k: GSResult = game.skip(&"t")
 				me.autopilot = GSVehicleDriver.new()
 				me.autopilot.target_speed = 6.0
 				me.autopilot.set_route(game._global_points(id, trip.distance))

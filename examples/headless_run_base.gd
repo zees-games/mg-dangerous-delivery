@@ -402,7 +402,7 @@ func _test_a_delivery() -> void:
 	# To the last checkpoint by skipping, then a stand-in drives the last stretch for real.
 	var stages: int = (me.trip as DdTrip).stages
 	for i in stages - 1:
-		var _s := game.skip(&"p1")
+		var _s: GSResult = game.skip(&"p1")
 	_check((me.trip as DdTrip).stage == stages - 1 and (me.trip as DdTrip).skips == stages - 1, "skipping counts every stage it skips")
 	me.assisted = true
 	me.idle = 999.0

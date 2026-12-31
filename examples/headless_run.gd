@@ -511,13 +511,13 @@ func _test_solo() -> void:
 	var t1 := one.truck as PhysicsBody3D
 	var t2 := two.truck as PhysicsBody3D
 	_check(not t1.get_collision_exceptions().has(t2), "two trucks collide")
-	var _on := game.set_solo(&"p2", true)
+	var _on: GSResult = game.set_solo(&"p2", true)
 	_check(t1.get_collision_exceptions().has(t2) and t2.get_collision_exceptions().has(t1), "not once one of them is solo, both ways")
 	_check(not game.sees(two, one) and not game.sees(one, two), "and neither sees the other")
 	game.config.solo_hidden_from_others = false
 	_check(game.sees(one, two) and not game.sees(two, one), "unless the server shows solo players to others")
 	game.config.solo_hidden_from_others = true
-	var _off := game.set_solo(&"p2", false)
+	var _off: GSResult = game.set_solo(&"p2", false)
 	_check(not t1.get_collision_exceptions().has(t2), "back off, they collide again")
 	game.config.allow_solo = false
 	_check(not game.set_solo(&"p2", true).ok, "a server can refuse solo")

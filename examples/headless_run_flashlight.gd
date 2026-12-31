@@ -30,7 +30,7 @@ func _test_flashlight() -> void:
 	var changes := []
 	game.flashlight_changed.connect(func(key: StringName, on: bool) -> void: changes.append([key, on]))
 	_check((game.take_action(&"fl_off", {"action": "flashlight"}) as GSResult).ok and dark.flashlight, "the switch turns a person's light on, on foot")
-	var _out := game.toggle_flashlight(&"fl_off")
+	var _out: GSResult = game.toggle_flashlight(&"fl_off")
 	_check(not dark.flashlight and changes.size() == 2, "and the next press turns it off, each told", str(changes))
 
 	cfg.allowed_maps = PackedStringArray(["no_such_mountain"])

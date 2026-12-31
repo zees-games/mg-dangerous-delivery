@@ -67,8 +67,8 @@ func _make_bridge() -> Node:
 	# Money is kept under the account, so it survives a reconnect; a guest's account is their
 	# device. The session would be a fresh wallet every time somebody pressed reconnect.
 	bridge_node.key_fn = func(_peer_id: int, session_id: int) -> StringName:
-		var session := server.session_by_userid(session_id) if server != null else null
-		var uid := session.uid() if session != null else ""
+		var session: GSClientSession = server.session_by_userid(session_id) if server != null else null
+		var uid: String = session.uid() if session != null else ""
 		var key := StringName("uid:%s" % uid) if uid != "" else &""
 
 		if key != &"" and progress != null:
@@ -84,7 +84,7 @@ func _make_bridge() -> Node:
 
 
 func _drop_superseded(peer_id: int) -> void:
-	var session := server.session_of(peer_id) if server != null else null
+	var session: GSClientSession = server.session_of(peer_id) if server != null else null
 
 	if session != null and session.is_active():
 		var _kicked := server.kick(session, DdNetBridge.SUPERSEDED_REASON)
@@ -621,7 +621,7 @@ func describe() -> Dictionary:
 
 
 func _on_profile(event: GSEvent) -> void:
-	var session := server.session_by_userid(event.get_int("userid")) if server != null else null
+	var session: GSClientSession = server.session_by_userid(event.get_int("userid")) if server != null else null
 
 	if session != null and bridge != null:
 		var _renamed: bool = bridge.call("rename", session.userid, session.display_name)
@@ -645,6 +645,6 @@ func _site_look(userid: int) -> Dictionary:  # perf-lint: allow untyped_array on
 ## or a platform key.
 func _report_delivery_points(key: StringName, _route_id: StringName, _pay: int) -> void:
 	var userid: int = bridge.call("session_of_key", key) if bridge != null else 0
-	var session := server.session_by_userid(userid) if server != null else null
+	var session: GSClientSession = server.session_by_userid(userid) if server != null else null
 	if session != null and has_method(&"report_points"):
 		var _r: Variant = call(&"report_points", session, "delivery")
