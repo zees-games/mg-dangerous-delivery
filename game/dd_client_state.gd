@@ -83,6 +83,12 @@ var force_view: int = 0
 ## place behind the truck, then swept from over the truck by [member _probe].
 var _chase_at := Vector3.ZERO
 var _probe: GSCameraProbe = null
+var _probe_type: Script = GSCameraProbe
+var _truck_type: Script = DdTrucks
+var _cab_truck: DdTruck = null
+var _cab_eye := Vector3.ZERO
+var _glass_truck: DdTruck = null
+var _glass_hidden := false
 var _was_cab := true
 var _seated_actions: Dictionary[StringName, DdSeatedActions] = {}
 var _last_truck_at := Vector3.INF

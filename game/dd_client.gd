@@ -277,11 +277,6 @@ func _driver() -> DdGame.Driver:
 ## server has been told anybody is here, so nothing it sends is missed (mg-buses-from-hell).
 ## Where the truck was last frame, for [method _sideways_speed].
 var _slide_from := Vector3.ZERO
-## The truck [method _speed_of_truck] last looked up, and its net behaviour (found once, not per frame).
-var _speed_truck: DdTruck = null
-var _speed_net: DdTruckNet = null
-
-
 func _build_netcode() -> GSResult:
 	net = GSNetManager.new()
 	net.name = "Net"
@@ -729,141 +724,13 @@ func _speed_of(me: DdGame.Driver) -> float:
 	return GSSimDeliveryTick.driver_speed(self, me)
 
 
-const _NO_SKY: Dictionary[String, Variant] = {}
-
 func _process(delta: float) -> void:
-	if touch != null:
-		touch.fit_left()
-	if touch != null and touch.right.visible == garage.visible:
-		# The lot's panel takes the screen; the buttons wait behind it with nothing held.
-		touch.right.visible = not garage.visible
-		touch.left.visible = not garage.visible
-		touch.release_all()
-	if net != null and net.is_running():
-		net.interpolate_frame(-1.0)
-
-	_apply_pointer()
-	if _weather != null and camera != null:
-		_weather.advance(delta, camera.global_position)
-
-	var me := _driver()
-	if _view != null:
-		_view.frame(self, me, walker, camera.global_position, camera_mode == CameraMode.CAB, _sees_scripted, delta)
-	_present_flashlights(me)
-	var facts := _trip_facts(me)
-	var sky: Variant = _NO_SKY if _zone_weather == null else _zone_weather.follow(StringName(facts.get("route", &"")), float(facts.get("distance", 0.0)))
-	var at_wheel := not facts.is_empty() or (me != null and me.truck != null and not me.on_foot)
-
-	_drive_audio(me, facts, sky, at_wheel)
-
-	if facts.is_empty():
-		# Back at the lot: a jolt from the road does not follow you in.
-		if effects != null:
-			effects.shake.reset()
-
-		_shaken = Vector3.ZERO
-
-		if _walking():
-			_follow_walker(delta)
-			hud.show_off_road(_where_on_foot())
-		elif me != null and me.truck != null and is_instance_valid(me.truck):
-			# Driving round the world, off any route: the chase camera, the speed, no trip.
-			camera.global_position -= _shaken
-			_shaken = Vector3.ZERO
-			_follow(me.truck as DdTruck, delta)
-			hud.show_off_road(_where_on_foot(), _speed_of(me))
-			_present_effects(delta)
-
-		hud.show_prompt(use_prompt())
-		return
-
-	facts["weather"] = sky
-	hud.show_trip(facts)
-	hud.show_prompt("")
-	_spray(me, sky)
-
-	if me != null and me.truck != null:
-		camera.global_position -= _shaken
-		_shaken = Vector3.ZERO
-		_follow(me.truck as DdTruck, delta)
-
-	_present_effects(delta)
-
-
-func _drive_audio(me: DdGame.Driver, facts: Dictionary, sky: Dictionary, at_wheel: bool) -> void:
-	if audio != null:
-		audio.driving = at_wheel
-		audio.listen_from(camera.global_position)
-
-		if at_wheel:
-			audio.speed = float(facts.get("speed", _speed_of(me)))
-			# Sampled keys say nothing about a truck the autopilot (a shot, a suite) is driving.
-			var driven: GSVehicleCommand = me.command if me != null and me.assisted and me.command != null else command
-			audio.throttle = absf(driven.throttle) if driven != null else 0.0
-			audio.braking = driven != null and driven.brake > 0.1
-			audio.slide = _sideways_speed(me)
-			audio.gear = int(facts.get("gear", 0))
-			audio.rev = float(facts.get("rev", 0.0))
-			audio.weather = sky
-
-		var route := StringName(facts.get("route", &""))
-		audio.on_route(route)
-
-
-## The truck's revs from idle (0) to the redline (1).
-func _rev_of(me: DdGame.Driver) -> float:
-	var g: Dictionary = (me.truck as DdTruck).gauge()
-	var idle: float = float(g.get("idle", 650.0))
-	return clampf((float(g.get("rpm", idle)) - idle) / maxf(float(g.get("redline", 2500.0)) - idle, 1.0), 0.0, 1.0)
-
-
-## How fast the truck moves across where it points, from where it was last frame (a mirror's
-## body has no velocity of its own).
-func _sideways_speed(me: DdGame.Driver) -> float:
-	if me == null or me.truck == null:
-		return 0.0
-
-	var truck := me.truck as Node3D
-	var step := truck.global_position - _slide_from
-	var dt := get_process_delta_time()
-	_slide_from = truck.global_position
-
-	if dt <= 0.0 or step.length() > 20.0 * dt * 10.0:
-		return 0.0
-
-	return absf(step.dot(truck.global_basis.x)) / dt
+	GSSimDeliveryTick.client_frame(self, delta)
 
 
 ## What the HUD shows: from the trip this client holds offline, from the server's TRIP online.
 func _trip_facts(me: DdGame.Driver) -> Dictionary:
-	if me == null or me.truck == null:
-		return {}
-
-	if _offline:
-		if me.trip == null:
-			return {}
-
-		var trip: DdTrip = me.trip
-		var road: DdRoute = game.routes[trip.route_id]
-		var zone_id := road.zone_at(trip.distance)
-		return {
-			"stage": trip.stage, "stages": trip.stages, "fraction": trip.distance / maxf(road.length(), 1.0),
-			"cargo": trip.cargo, "cargo_name": str(game.cargo.get_load(trip.cargo_id).get("name", "")),
-			"gear": int((me.truck as DdTruck).gauge().get("gear", 0)), "rev": _rev_of(me),
-			"speed": _speed_of(me), "offer": trip.pay_now(game.config),
-			"state": trip.state_name(),
-			"route": String(trip.route_id), "distance": trip.distance,
-			"zone": str((road.doc.get("zones", {}) as Dictionary).get(zone_id, {}).get("name", "")),
-		}
-
-	var view: Dictionary = bridge.trip_view if bridge != null else {}
-
-	if not bool(view.get("on_road", false)):
-		return {}
-
-	var out := view.duplicate()
-	out["speed"] = _speed_of(me)
-	return out
+	return GSSimDeliveryTick.trip_facts(self, me)
 
 
 ## What the mouse pointer should be now: out of the way while driving, there for the lot, the
@@ -1025,40 +892,6 @@ func toggle_foot_view() -> void:
 	foot_first_person = not foot_first_person
 
 
-## The camera on foot: at the eyes in first person, behind and over them in third, swept from
-## the head so a wall or a truck never comes between.
-func _follow_walker(delta: float) -> void:
-	_orbit = Vector2.ZERO
-	_orbit_held = false
-	var yaw := walker.view_yaw()
-	var pitch := walker.view_pitch()
-	var eyes := walker.global_position + Vector3.UP * DdWalker.EYE_HEIGHT
-	var look_dir := Basis.from_euler(Vector3(pitch, yaw, 0.0)) * Vector3.FORWARD
-	var first := force_view == 1 or (force_view == 0 and foot_first_person)
-
-	if walker.figure != null:
-		walker.figure.visible = not first
-
-	if first:
-		camera.global_position = eyes
-		camera.look_at(eyes + look_dir)
-		_last_truck_at = Vector3.INF
-		return
-
-	var wanted := eyes - look_dir * FOOT_CAMERA_BACK + Vector3.UP * FOOT_CAMERA_UP
-
-	if _foot_probe == null:
-		# Layer 1 as well as the mountain's: on foot a truck, a display or the fence is
-		# something to look past, not through.
-		_foot_probe = GSCameraProbe.new(camera.get_world_3d(), DdRoute.CAMERA_LAYER | 1)
-		_foot_probe.radius = 0.25
-
-	camera.global_position = _foot_probe.resolve(eyes, wanted, delta)
-	camera.look_at(eyes + look_dir * 6.0)
-	# The truck's chase camera starts from here when they next drive.
-	_was_cab = true
-
-
 ## The person under [param node] (a walker the snapshots or the world move), built the first time with their name over them. Asked for by [member _view], once per walker.
 func _make_walker(node: Node3D, k: StringName) -> void:
 	var person := GSHumanoidFigure.new()
@@ -1133,87 +966,6 @@ func _apply_view_rule(value: String) -> void:
 	force_view = clampi(value.to_int(), 0, 2) if value.strip_edges().is_valid_int() else 0
 	if not camera_allowed(camera_mode):
 		camera_mode = CameraMode.CAB if force_view == 1 else CameraMode.CHASE
-
-
-func _follow(truck: DdTruck, delta: float) -> void:
-	if not camera_allowed(camera_mode):
-		camera_mode = CameraMode.CAB if force_view == 1 else CameraMode.CHASE
-
-	_widen_fov(absf(_speed_of_truck(truck)), delta)
-	truck.set_glass_hidden(camera_mode == CameraMode.CAB)
-	var basis := truck.global_basis
-	# Flattened, so a truck on its side does not roll the camera with it.
-	var flat := Vector3(basis.z.x, 0.0, basis.z.z).normalized()
-
-	if flat == Vector3.ZERO:
-		flat = Vector3.BACK
-
-	var target: Vector3
-	var look: Vector3
-
-	match camera_mode:
-		CameraMode.CAB:
-			target = truck.global_transform * DdTrucks.cab_eye(truck.truck_id)
-			look = target - basis.z * 20.0
-			camera.global_position = target
-			camera.look_at(look)
-			_was_cab = true
-			_last_truck_at = truck.global_position
-			return
-		CameraMode.HIGH:
-			target = truck.global_position + flat * 22.0 + Vector3(0.0, 16.0, 0.0)
-			look = truck.global_position - flat * 8.0
-		_:
-			target = truck.global_position + flat * (truck.half_length + 9.0) + Vector3(0.0, 5.5, 0.0)
-			look = truck.global_position - flat * 6.0 + Vector3(0.0, 1.5, 0.0)
-
-		# Leaving the cab, the chase eases out from where the camera was; after a teleport it cuts,
-		# or it would fly through the mountain to the new place. Orbited by hand while the button is
-		# held, easing back behind the truck when it is let go.
-	if not _orbit_held:
-		_orbit = _orbit.lerp(Vector2.ZERO, 1.0 - exp(-delta * 3.0))
-	if _orbit.length() > 0.001:
-		var pivot := truck.global_position + Vector3.UP * PIVOT_HEIGHT
-		var off := (target - pivot).rotated(Vector3.UP, _orbit.x)
-		var axis := off.cross(Vector3.UP)
-		if axis.length() > 0.001:
-			off = off.rotated(axis.normalized(), _orbit.y)
-		target = pivot + off
-
-	var teleported := _last_truck_at.distance_to(truck.global_position) > CUT_DISTANCE
-	_last_truck_at = truck.global_position
-	if teleported:
-		_chase_at = target
-		_look = look
-		if _probe != null:
-			_probe.reset()
-	elif _was_cab or _chase_at == Vector3.ZERO:
-		_chase_at = camera.global_position
-		if _probe != null:
-			_probe.reset()
-	_was_cab = false
-
-	var k := 1.0 - exp(-delta * 5.0)
-	_chase_at = _chase_at.lerp(target, k)
-	camera.global_position = _clear_of_mountain(truck, _chase_at, delta)
-	_look = _look.lerp(look, k) if _look != Vector3.ZERO else look
-	camera.look_at(_look)
-
-
-func _net_of(truck: DdTruck) -> DdTruckNet:
-	return truck.get_node_or_null("Net") as DdTruckNet
-
-
-## Forward speed of a truck, on a mirror too ([method _speed_of] takes a driver).
-func _speed_of_truck(truck: DdTruck) -> float:
-	if _offline:
-		return truck.forward_speed()
-
-	if truck != _speed_truck or _speed_net == null or not is_instance_valid(_speed_net):
-		_speed_truck = truck
-		var look := _net_of  # on a new truck only, not per frame
-		_speed_net = look.call(truck)
-	return _speed_net.speed_ms() if _speed_net != null and is_instance_valid(_speed_net) else 0.0
 
 
 ## gs-game's chat box and microphone, with this game's channels and voice format. It also draws
