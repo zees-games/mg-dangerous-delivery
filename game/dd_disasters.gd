@@ -211,20 +211,7 @@ func kinds_for(route_id: StringName) -> Array[StringName]:
 ## Where along a road of [param length] metres [param kind] strikes: a pure function of the
 ## seed, the route and the kind, so every run meets the same ones. Never near either end.
 static func site_distances(seed_value: int, route_id: StringName, kind: StringName, length: float, cfg: Dictionary) -> PackedFloat32Array:
-	var out := PackedFloat32Array()
-	var from := float(cfg.get("start_margin_m", 150.0))
-	var span := length - from - float(cfg.get("finish_margin_m", 120.0))
-
-	if span <= 0.0:
-		return out
-
-	var count := maxi(int(span / maxf(float(cfg.get("site_spacing_m", 900.0)), 100.0)), 1)
-
-	for i in count:
-		var u := DdWeather.unit("%d|%s|%s|%d" % [seed_value, route_id, kind, i])
-		out.append(from + span * (float(i) + 0.15 + 0.7 * u) / float(count))
-
-	return out
+	return GSSimDeliveryHazards.site_distances(seed_value, route_id, kind, length, cfg)
 
 
 ## One tick of the hazards, server side: sets off the ones a truck has come up to ([method _warn]) and starts the
@@ -243,13 +230,7 @@ func clear_rests() -> void:
 
 ## Tells gs-sim the sites; it asks when the config, the seed or a road changed.
 func _setup_sites() -> void:
-	_native.clear_sites()
-
-	for route_id: StringName in _game.routes:
-		var length := (_game.routes[route_id] as DdRoute).length()
-
-		for kind in kinds_for(route_id):
-			_native.tell(route_id, kind, site_distances(_game.seed_value, route_id, kind, length, hazards))
+	_native.setup_sites(self)
 
 
 func _warn(route_id: StringName, road: Node3D, kind: StringName, d: float, n: int) -> void:
