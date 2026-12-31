@@ -190,15 +190,15 @@ func _test_stand_ins() -> void:
 		quota.get_string() if quota != null else "missing")
 	var _two := _run_command("dd_bots 2")
 	var bridge: Object = module.get("bridge")
-	module.call("_keep_bots")
+	GSSimDeliveryTick.keep_bots(module)
 	var bots_before: int = (module.get("_bot_keys") as Array).size()
 	var joined: GSResult = bridge.call("add_player", 0, 9001, "Person")
-	module.call("_keep_bots")
+	GSSimDeliveryTick.keep_bots(module)
 	var bots_with: int = (module.get("_bot_keys") as Array).size()
 	_check(joined.ok and bots_before == 2 and bots_with == 1, "a person joining takes a stand-in's place",
 		"%d -> %d" % [bots_before, bots_with])
 	bridge.call("remove_peer", 0)
-	module.call("_keep_bots")
+	GSSimDeliveryTick.keep_bots(module)
 	var bots_after: int = (module.get("_bot_keys") as Array).size()
 	_check(bots_after == bots_before, "and a stand-in comes back when they leave",
 		"%d -> %d" % [bots_with, bots_after])
@@ -288,13 +288,13 @@ func _test_the_mountain_vote() -> void:
 	_check(director.pending_id() == &"low_country" and game.mountain_id == &"range",
 		"and decides it, waiting for the time to run out", str(director.pending_id()))
 
-	module.call("_game_tick", 0, director.rules.vote_lead_sec + 1.0)
+	GSSimDeliveryTick.module_tick(module, director.rules.vote_lead_sec + 1.0)
 	_check(set_off.ok and director.clock.is_expired() and vote.call("is_waiting_for_road") and game.mountain_id == &"range",
 		"the time runs out while a person is hauling, and the change waits for them", str(game.mountain_id))
 
 	game.end_trip(hauler)
-	module.call("_game_tick", 0, 0.05)
-	module.call("_game_tick", 0, director.rules.apply_delay_sec + 0.5)
+	GSSimDeliveryTick.module_tick(module, 0.05)
+	GSSimDeliveryTick.module_tick(module, director.rules.apply_delay_sec + 0.5)
 	_check(game.mountain_id == &"low_country" and game.routes.size() == 4 and not game.routes.has(&"dd_devils_spine"),
 		"the road clear, the world is rebuilt on the mountain voted for", "%s, %d routes" % [game.mountain_id, game.routes.size()])
 	_check(director.current_id() == &"low_country" and not director.clock.is_expired() and server.games.current_map() == "low_country",
@@ -308,7 +308,7 @@ func _test_the_mountain_vote() -> void:
 	_check(director.is_voting() and options.has(&"high_country"), "rock the vote opens a ballot early", str(options))
 	var _v := _run_command("vote %d" % (options.find(&"high_country") + 1))
 	vote.call("advance", 0.05)
-	module.call("_game_tick", 0, director.rules.apply_delay_sec + 0.5)
+	GSSimDeliveryTick.module_tick(module, director.rules.apply_delay_sec + 0.5)
 	_check(game.mountain_id == &"high_country" and game.routes.size() == 3 and director.current_id() == &"high_country",
 		"and its winner is built without waiting for the clock", "%s, %d routes" % [game.mountain_id, game.routes.size()])
 	_check(game.is_unlocked(hauler, &"dd_snowline") and not game.is_unlocked(hauler, &"dd_wind_ridge"),

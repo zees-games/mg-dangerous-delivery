@@ -161,7 +161,7 @@ func _test_buying_and_driving() -> void:
 	var _out_again := game.use(key)
 	var _r := game.start_trip(key, &"dd_foothills")
 	_check(me.on_road() and (not is_instance_valid(truck) or (truck as Node).is_queued_for_deletion()), "a trip takes the parked truck away")
-	var refused: GSResult = DdNetBridge.DdBridgeActs.run(game, key, {"action": "buy_truck", "truck": "hauler"})
+	var refused: GSResult = game.take_action(key, {"action": "buy_truck", "truck": "hauler"})
 	_check(not refused.ok and refused.error.code == GSError.CODE_FORBIDDEN, "trucks are bought in the lot, not from a road", str(refused.error))
 	game.end_trip(key)
 	_check(me.on_foot and me.truck != null and me.trip == null and game.lot.contains((me.truck as Node3D).global_position),

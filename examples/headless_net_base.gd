@@ -332,7 +332,7 @@ func _test_trailer_damage_wire() -> void:
 	_check(body.get("trailer_damage") is Dictionary and ((body["trailer_damage"] as Dictionary).get("lost", []) as Array).has("trailer_door_left"),
 		"a late joiner's DRIVER body carries the trailer's damage", str((body.get("trailer_damage", {}) as Dictionary).get("lost", [])))
 	_client_bridge._drop_mirror_truck(_key)
-	_client_bridge._apply_driver(body)
+	GSSimDeliveryTick.take_driver(_client_bridge, body)
 	var joined := (_client_game.drivers[_key] as DdGame.Driver).trailer as DdTrailer
 	_check(joined != null and joined != mirror and joined.damage.lost_parts().has(&"trailer_door_left") and joined.damage.wheel_state(1) == GSVehicleDamage.Wheel.LOST,
 		"and the rebuilt mirror starts as battered as the server's trailer")

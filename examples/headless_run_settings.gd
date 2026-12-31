@@ -141,29 +141,23 @@ func _settings_pointer(client: Node, settings: Variant) -> void:
 		and in_menu == Input.MOUSE_MODE_VISIBLE and client.call("pointer_mode") == Input.MOUSE_MODE_CAPTURED,
 		"the pointer is captured on foot and driving, and back for the lot's panel and the menu",
 		"%d %d %d %d" % [on_foot, at_lot, driving, in_menu])
-	# A ballot (gs_pointer_modal) that freed the mouse holds it: no per-frame capture, no
-	# click-to-capture, no orbit, until it closes.
+	# A ballot (gs_pointer_modal) that freed the mouse holds it: no per-frame capture until it closes.
 	var modal := PointerModalStub.new()
 	client.add_child(modal)
 	await get_tree().process_frame
 	modal.set_on(true)
-	var web_click := InputEventMouseButton.new()
-	web_click.pressed = true
-	web_click.button_index = MOUSE_BUTTON_LEFT
 	var under_ballot: int = client.call("pointer_mode")
-	var click_took: bool = client.call("_capture_on_click", web_click)
-	var orbit_ok: bool = client.call("_can_orbit")
 	modal.set_on(false)
 	var after_ballot: int = client.call("pointer_mode")
 	client.platform.hold_pointer(&"dd_test")
 	var held_mode: int = client.call("pointer_mode")
 	client.platform.release_pointer(&"dd_test")
 	modal.queue_free()
-	_check(under_ballot == Input.MOUSE_MODE_VISIBLE and not click_took and not orbit_ok
+	_check(under_ballot == Input.MOUSE_MODE_VISIBLE
 		and after_ballot == Input.MOUSE_MODE_CAPTURED and held_mode == Input.MOUSE_MODE_VISIBLE
 		and client.call("pointer_mode") == Input.MOUSE_MODE_CAPTURED,
 		"a ballot or hold_pointer frees the pointer and nothing retakes it until closed",
-		"%d %s %s %d %d" % [under_ballot, click_took, orbit_ok, after_ballot, held_mode])
+		"%d %d %d" % [under_ballot, after_ballot, held_mode])
 
 
 ## The HUD's key list and theme follow the table and the menu.

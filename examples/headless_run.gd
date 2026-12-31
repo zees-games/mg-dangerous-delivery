@@ -850,8 +850,8 @@ func _walking_wheel(client: Node, walker: CharacterBody3D) -> void:
 	tick.button_index = MOUSE_BUTTON_WHEEL_UP
 	tick.pressed = true
 	client.call("_unhandled_input", tick)
-	var wheel_intent: GSPlayerIntent = client.call("_sample_walk")
-	var again: GSPlayerIntent = client.call("_sample_walk")
+	var wheel_intent: GSPlayerIntent = GSSimDeliveryTick.sample_walk(client)
+	var again: GSPlayerIntent = GSSimDeliveryTick.sample_walk(client)
 	_check((wheel_intent.buttons & GSPlayerIntent.Btn.JUMP) != 0 and (again.buttons & GSPlayerIntent.Btn.JUMP) == 0,
 		"a wheel tick on foot is one jump, latched from the event", str(wheel_intent.buttons))
 	client.set("walk_override", GSPlayerIntent.new())
@@ -877,7 +877,7 @@ func _walking_wheel(client: Node, walker: CharacterBody3D) -> void:
 	driver_now.on_foot = true
 	_check(client.call("_avatar_figure", 0) == walker.get("figure"), "on foot it plays on the walker again")
 	client.set("walk_override", null)
-	var after: GSPlayerIntent = client.call("_sample_walk")
+	var after: GSPlayerIntent = GSSimDeliveryTick.sample_walk(client)
 	client.set("walk_override", GSPlayerIntent.new())
 	_check(not cmd.handbrake and (after.buttons & GSPlayerIntent.Btn.JUMP) == 0,
 		"in a truck the wheel does nothing: no handbrake, and no jump saved for later")
@@ -891,7 +891,7 @@ func _walking_wheel(client: Node, walker: CharacterBody3D) -> void:
 	press.pressed = true
 	client.set("walk_override", null)
 	client.call("_unhandled_input", press)
-	var key_intent: GSPlayerIntent = client.call("_sample_walk")
+	var key_intent: GSPlayerIntent = GSSimDeliveryTick.sample_walk(client)
 	client.set("walk_override", GSPlayerIntent.new())
 	InputMap.action_erase_event(GSMenuBindings.JUMP_ACTION, row_key)
 	_check((key_intent.buttons & GSPlayerIntent.Btn.JUMP) != 0, "a key moved onto a wheel row jumps on foot",
