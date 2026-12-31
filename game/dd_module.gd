@@ -523,6 +523,9 @@ func _wire_map(world: DdGame) -> void:
 	var _reported := report_map(String(world.mountain_id))
 
 
+var _bot_pool: Array = GSBotNames.POOL
+var _bot_fallback: Array = GSBotNames.POOL
+
 func _game_tick(_tick: int, delta: float) -> void:
 	GSSimDeliveryTick.module_tick(self, delta)
 
