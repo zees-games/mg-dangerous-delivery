@@ -114,7 +114,7 @@ func _make_camera() -> void:
 	camera.fov = 70.0
 	add_child(camera)
 	camera.current = true
-	_frame_garage_camera()
+	frame_garage_camera()
 
 
 ## The HUD, the lot's panel and the chat window, on the UI layer.

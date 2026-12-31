@@ -68,7 +68,7 @@ func _ready() -> void:
 			push_error("shot: %s" % moved.error.message)
 
 		client._refresh_garage()
-		client._frame_garage_camera()
+		client.frame_garage_camera()
 
 		# The new mountain is covered until it is laid.
 		await _wait_gate(client)
