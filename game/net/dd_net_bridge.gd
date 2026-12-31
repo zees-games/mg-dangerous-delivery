@@ -68,39 +68,7 @@ func attach(p_game: Object, p_net: GSNetManager) -> GSResult:
 
 ## What the server tells clients when the world changes.
 func _connect_server_signals() -> void:
-	game.trip_started.connect(_on_trip_started)
-	game.trip_ended.connect(_on_truck_gone)
-	game.driver_left.connect(func(key: StringName) -> void:
-		_on_truck_gone(key)
-		var walker: Node = _walker_of_key.get(key, null)
-		_walker_of_key.erase(key)
-
-		if walker != null:
-			_forget(walker)
-
-		_broadcast(DdEvents.Kind.GONE, {"key": String(key)}))
-	game.solo_changed.connect(func(key: StringName, _on: bool) -> void: _broadcast_driver(key))
-	game.flashlight_changed.connect(func(key: StringName, _on: bool) -> void: _broadcast_driver(key))
-	game.stage_reached.connect(func(key: StringName, stage: int) -> void:
-		_say_to(key, "CHECKPOINT %d" % stage, "good"))
-	game.fell.connect(func(key: StringName, why: String) -> void:
-		_say_to(key, {"fell": "OVER THE EDGE", "flipped": "ON ITS SIDE", "respawn": "BACK TO THE CHECKPOINT"}.get(why, why), "bad"))
-	game.delivered.connect(func(key: StringName, _route: StringName, pay: int) -> void:
-		_say_to(key, "DELIVERED  +$%d" % pay, "money")
-		_send_trip(key))
-	game.bank.account_changed.connect(_send_garage)
-	game.boulder_made.connect(_on_boulder_made)
-	game.boulder_gone.connect(_on_boulder_gone)
-	# The sound and the jolt are the client's, so it is told where; the body comes as BODY.
-	game.boulder_dropped.connect(func(route_id: StringName, at: Vector3) -> void:
-		_broadcast(DdEvents.Kind.ROCK, {"route": String(route_id), "at": [at.x, at.y, at.z]}))
-	game.mountain_changed.connect(_on_mountain_changed)
-	game.walker_placed.connect(_on_walker_placed)
-	game.truck_made.connect(_on_truck_made)
-	game.truck_damaged.connect(_on_truck_damaged)
-	game.bridge_moved.connect(func(route_id: StringName, decks: Array) -> void:
-		_broadcast(DdEvents.Kind.BRIDGE, {"route": String(route_id), "decks": decks}))
-	game.seated.connect(func(key: StringName) -> void: _broadcast_driver(key))
+	GSSimDeliveryTick.connect_server(self)
 
 
 func open_link(parent: Node) -> void:
@@ -369,217 +337,30 @@ func _admit(peer_id: int) -> void:
 
 
 func _driver_body(key: StringName) -> Dictionary:
-	var driver: DdGame.Driver = game.drivers.get(key, null)
-
-	if driver == null:
-		return {}
-
-	var truck := driver.truck as DdTruck
-	var body := {
-		"key": String(key), "name": driver.name, "bot": driver.is_bot, "solo": driver.solo, "flashlight": driver.flashlight,
-		"net_id": int(_net_of.get(truck, 0)) if truck != null else 0,
-		"on_foot": driver.on_foot,
-		"walker_net_id": int(_net_of.get(driver.walker, 0)) if driver.walker != null else 0, "peer": peer_of(key),
-	}
-
-	if not driver.site_look.is_empty():
-		body["look"] = driver.site_look
-
-	if truck != null:
-		body["truck_id"] = String(truck.truck_id)
-		body["def"] = truck.def
-
-		if driver.trip != null:
-			body["route"] = String((driver.trip as DdTrip).route_id)
-
-		if driver.trailer != null:
-			body["trailer_net_id"] = int(_net_of.get(driver.trailer, 0))
-
-		# A joiner's mirror starts as battered as the server's truck is (no pieces thrown).
-		if truck.damage != null:
-			body["damage"] = truck.damage.to_dict()
-
-		body.merge(_trailer_state(driver))
-
-	return body
-
-
-## Every loss goes to every client at once, with the velocity it left with, so each throws its
-## own piece the same way; the crates are positions, since a client's mirror carries no load.
-func _on_truck_damaged(key: StringName, event: Dictionary) -> void:
-	var driver: DdGame.Driver = game.drivers.get(key, null)
-	if driver == null or driver.truck == null or (driver.truck as DdTruck).damage == null:
-		return
-
-	var truck := driver.truck as DdTruck
-	var of_trailer := str(event.get("body", "")) == "trailer"
-	var hurt: GSVehicleDamage = (driver.trailer as DdTrailer).damage if of_trailer and driver.trailer != null else truck.damage
-
-	if hurt == null:
-		return
-
-	var data := {"key": String(key), "state": hurt.to_dict(), "event": str(event.get("kind", ""))}
-
-	if of_trailer:
-		data["body"] = "trailer"
-
-	var v: Variant = event.get("velocity")
-	var at: Variant = event.get("at")
-
-	if str(event.get("kind", "")) == "wrecked" and at is Vector3 and v is Vector3:
-		data["at"] = [at.x, at.y, at.z]
-		data["velocity"] = [v.x, v.y, v.z]
-	elif v is Vector3:
-		var piece := str(event.get("id", "")) if event.has("id") else "wheel%d" % int(event.get("wheel", -1))
-		data["velocities"] = {piece: [v.x, v.y, v.z]}
-
-		if at is Vector3 and str(event.get("id", "")).contains("cargo_"):
-			data["crates"] = [[at.x, at.y, at.z, v.x, v.y, v.z]]
-
-	_broadcast(DdEvents.Kind.DAMAGE, data)
+	return GSSimDeliveryTick.driver_body(self, key)
 
 
 func _broadcast_driver(key: StringName) -> void:
-	var body := _driver_body(key)
-
-	if not body.is_empty():
-		_broadcast(DdEvents.Kind.DRIVER, body)
+	GSSimDeliveryTick.broadcast_driver(self, key)
 
 
 
 ## A person's walker, for everybody to draw: a node the world moves when a report is accepted.
 func _replicate_walker(driver: DdGame.Driver) -> void:
-	if driver == null or driver.walker == null or _net_of.has(driver.walker):
-		return
-
-	var behaviour := DdWalkerNet.new()
-	behaviour.name = "Net"
-	behaviour.body = driver.walker
-	var _id := _replicate(behaviour, driver.walker, peer_of(driver.key))
-	_walker_of_key[driver.key] = driver.walker
-
-
-## The world put somebody on foot somewhere: their machine is told where, everybody else is
-## told they are on foot (the DRIVER), and the snapshots carry the rest.
-func _on_walker_placed(key: StringName) -> void:
-	_send_place(key)
-	_broadcast_driver(key)
+	GSSimDeliveryTick.replicate_walker(self, driver)
 
 
 func _send_place(key: StringName) -> void:
-	var driver: DdGame.Driver = game.drivers.get(key, null)
-	var peer := peer_of(key)
-
-	if driver == null or not driver.on_foot or peer <= 0 or not _ready_peers.has(peer):
-		return
-
-	_tell(peer, DdEvents.Kind.PLACE, {"at": [driver.walk_at.x, driver.walk_at.y, driver.walk_at.z], "yaw": driver.walk_yaw})
-
-
-
-## A truck was built for somebody (a trip's, or one to drive round the world in): the bodies
-## they had before go, the new ones are replicated, and everybody is told.
-func _on_truck_made(key: StringName) -> void:
-	var driver: DdGame.Driver = game.drivers.get(key, null)
-
-	if driver == null or driver.truck == null:
-		return
-
-	_on_truck_gone(key, false)
-	var behaviour := DdTruckNet.new()
-	behaviour.name = "Net"
-	behaviour.body = driver.truck
-	var _net_id := _replicate(behaviour, driver.truck, peer_of(key))
-
-	# The trailer is a body of its own: a client draws it where the server's is, swinging.
-	if driver.trailer != null:
-		var trailer_net := DdBodyNet.new()
-		trailer_net.name = "Net"
-		trailer_net.body = driver.trailer
-		var _t := _replicate(trailer_net, driver.trailer, 0)
-
-	_broadcast_driver(key)
-
-
-func _on_trip_started(key: StringName, _route: StringName) -> void:
-	_broadcast_driver(key)
-	_send_trip(key)
-
-
-## Bodies of [param key]'s that are no longer their truck or trailer go. [param announce] sends
-## the driver's new state.
-func _on_truck_gone(key: StringName, announce: bool = true) -> void:
-	var driver: DdGame.Driver = game.drivers.get(key, null)
-	var keep: Array = [driver.truck, driver.trailer] if driver != null else []
-
-	for body: Node in _net_of.keys():
-		if not is_instance_valid(body):
-			_net_of.erase(body)
-			continue
-
-		if keep.has(body) and not body.is_queued_for_deletion():
-			continue
-
-		if (body is DdTruck and (body as DdTruck).owner_key == key) or (body is DdTrailer and String(body.name) == "Trailer_%s" % String(key)):
-			_forget(body)
-
-	if announce and game.drivers.has(key):
-		_broadcast_driver(key)
-		_send_trip(key)
-
-
-func _on_boulder_made(body: RigidBody3D) -> void:
-	var behaviour := DdBodyNet.new()
-	behaviour.name = "Net"
-	behaviour.body = body
-	var net_id := _replicate(behaviour, body, 0)
-
-	if net_id != 0:
-		_broadcast(DdEvents.Kind.BODY, {"net_id": net_id, "kind": "boulder", "radius": game.config.boulder_radius})
-
-
-func _on_boulder_gone(body: RigidBody3D) -> void:
-	var net_id := int(_net_of.get(body, 0))
-
-	if net_id != 0:
-		_forget(body)
-		_broadcast(DdEvents.Kind.BODY_GONE, {"net_id": net_id})
+	GSSimDeliveryTick.send_place(self, key)
 
 
 ## Behaviour before identity: [GSNetIdentity] collects its behaviours in `_ready`.
 func _replicate(behaviour: GSNetBehaviour, body: Node3D, owner_peer: int, net_id: int = 0) -> int:
-	body.add_child(behaviour)
-	var identity := GSNetIdentity.new()
-	identity.name = "Identity"
-	identity.owner_peer_id = owner_peer
-	# SERVER: nothing here is predicted, so there is no owner to share authority with.
-	identity.authority = GSNetIdentity.Authority.SERVER
-	# Always: a mountain road has nothing tall enough to hide a truck behind, and culling one
-	# only ever produces a truck that vanishes on a bend.
-	identity.always_relevant = true
-	body.add_child(identity)
-	var registered := net.registry.register(identity, net_id, net.clock.tick, net.config)
-
-	if not registered.ok:
-		GSLog.warn(CHANNEL, "could not replicate a body", {"error": str(registered.error)})
-		return 0
-
-	_entities[identity.net_id] = behaviour
-	_net_of[body] = identity.net_id
-
-	if behaviour.has_method("pull"):
-		behaviour.call("pull")
-
-	return identity.net_id
+	return GSSimDeliveryTick.replicate(self, behaviour, body, owner_peer, net_id)
 
 
 func _forget(body: Node) -> void:
-	var net_id := int(_net_of.get(body, 0))
-	_net_of.erase(body)
-	_entities.erase(net_id)
-
-	if net_id != 0 and net != null and net.registry.has(net_id):
-		net.registry.unregister(net_id)
+	GSSimDeliveryTick.forget(self, body)
 
 
 
@@ -599,18 +380,6 @@ func _send_trip(key: StringName) -> void:
 ## What a driver's HUD shows, from the trip the server holds.
 func trip_view_of(key: StringName) -> Dictionary:
 	return GSSimDeliveryTick.trip_view(self, key)
-
-
-## The world is on another mountain: every client rebuilds the roads from the documents, as
-## from HELLO, then gets its garage (the routes in it changed). The trips already ended, each
-## with its own TRIP and DRIVER, before the world was rebuilt.
-func _on_mountain_changed(id: StringName) -> void:
-	_broadcast(DdEvents.Kind.MOUNTAIN, {
-		"mountain": String(id), "name": game.mountain_name(), "routes": game.documents_in_order(), "map": game.map_doc(),
-	})
-
-	for peer_id: int in _ready_peers.keys():
-		_send_garage(_player_of_peer.get(peer_id, &""))
 
 
 func _send_garage(key: StringName) -> void:
@@ -671,52 +440,6 @@ func _on_event(message: GSNetMessage) -> void:
 	GSSimDeliveryTick.event(self, message)
 
 
-func _apply_gone(data: Dictionary) -> void:
-	var key := StringName(str(data.get("key", "")))
-	_drop_mirror_truck(key)
-	_drop_mirror_walker(key)
-	game.drivers.erase(key)
-	_player_of_peer.erase(_player_of_peer.find_key(key))
-	driver_changed.emit(key)
-
-
-func _apply_place(data: Dictionary) -> void:
-	var at: Variant = data.get("at", [])
-
-	if at is Array and (at as Array).size() == 3:
-		var where := Transform3D(Basis(Vector3.UP, float(data.get("yaw", 0.0))), Vector3(float(at[0]), float(at[1]), float(at[2])))
-		var me: DdGame.Driver = game.drivers.get(local_key, null)
-
-		if me != null:
-			me.on_foot = true
-			me.walk_at = where.origin
-			me.walk_yaw = float(data.get("yaw", 0.0))
-
-		placed.emit(where)
-
-
-func _apply_bridge(data: Dictionary) -> void:
-	var road: Variant = game.routes.get(StringName(str(data.get("route", ""))), null)
-	var decks: Variant = data.get("decks", [])
-
-	if road != null and decks is Array:
-		for deck: Variant in decks:
-			if deck is Array and (deck as Array).size() == 3:
-				road.apply_bridge(int(deck[0]), bool(deck[1]), int(deck[2]))
-
-
-func _apply_body_gone(data: Dictionary) -> void:
-	var net_id := int(data.get("net_id", 0))
-	var behaviour: DdBodyNet = _entities.get(net_id, null)
-	_entities.erase(net_id)
-
-	if net.registry.has(net_id):
-		net.registry.unregister(net_id)
-
-	if behaviour != null and is_instance_valid(behaviour.body):
-		behaviour.body.queue_free()
-
-
 func _apply_hello(data: Dictionary) -> void:
 	local_key = StringName(str(data.get("you", "")))
 	game.seed_value = int(data.get("seed", 1))
@@ -732,210 +455,12 @@ func _apply_hello(data: Dictionary) -> void:
 	hello_received.emit(local_key)
 
 
-func _apply_driver(data: Dictionary) -> void:
-	var key := StringName(str(data.get("key", "")))
-
-	if key == &"":
-		return
-
-	var driver: DdGame.Driver = game.drivers.get(key, null)
-
-	if driver == null:
-		driver = DdGame.Driver.new()
-		driver.key = key
-		game.drivers[key] = driver
-
-	# Whose emotes and hats these are: a client draws them by peer ([method key_of_peer]).
-	if int(data.get("peer", 0)) != 0:
-		_player_of_peer.erase(_player_of_peer.find_key(key))
-		_player_of_peer[int(data["peer"])] = key
-
-	driver.name = str(data.get("name", key))
-	driver.is_bot = bool(data.get("bot", false))
-	driver.solo = bool(data.get("solo", false))
-	driver.flashlight = bool(data.get("flashlight", false))
-	driver.site_look = data.get("look", driver.site_look) as Dictionary
-	driver.on_foot = bool(data.get("on_foot", false))
-	var walker_id := int(data.get("walker_net_id", 0))
-
-	if walker_id != 0 and (driver.walker == null or int(_net_of.get(driver.walker, 0)) != walker_id):
-		_drop_mirror_walker(key)
-		_mirror_walker(driver, walker_id)
-
-	var net_id := int(data.get("net_id", 0))
-	var current := driver.truck as DdTruck
-
-	if net_id == 0:
-		_drop_mirror_truck(key)
-	elif current == null or int(_net_of.get(current, 0)) != net_id:
-		_drop_mirror_truck(key)
-		_mirror_truck(driver, net_id, StringName(str(data.get("truck_id", ""))), data.get("def", {}))
-		_mirror_trailer(driver, int(data.get("trailer_net_id", 0)), data.get("def", {}), data.get("trailer_load", {}))
-
-		var mirror := driver.truck as DdTruck
-		if mirror != null and mirror.breakage != null and data.get("damage") is Dictionary:
-			var _shown := mirror.breakage.apply_state(data["damage"])
-
-		_apply_trailer_state(driver.trailer as DdTrailer, data)
-
-	driver_changed.emit(key)
-
-
-## The server's losses on the mirror: what newly came off is thrown with the server's velocity,
-## a repair shows everything again, and a unit of load is a crate where it fell.
-func _apply_damage(data: Dictionary) -> void:
-	var driver: DdGame.Driver = game.drivers.get(StringName(str(data.get("key", ""))), null)
-	var truck := driver.truck as DdTruck if driver != null else null
-
-	if truck == null or truck.breakage == null or not (data.get("state") is Dictionary):
-		return
-
-	var of_trailer := str(data.get("body", "")) == "trailer"
-	var trailer := driver.trailer as DdTrailer if of_trailer else null
-	var body: VehicleBody3D = trailer if of_trailer else truck
-	var breakage: GSVehicleBreakage = trailer.breakage if trailer != null else (null if of_trailer else truck.breakage)
-
-	if breakage == null:
-		return
-
-	var state: Dictionary = data["state"]
-	var velocities := _vec3_map(data.get("velocities"))
-
-	if (state.get("lost", []) as Array).is_empty() and not (state.get("wheels", []) as Array).any(func(w: Variant) -> bool: return int(w) != 0) and not (state.get("wear", []) as Array).any(func(w: Variant) -> bool: return int(w) != 0):
-		if trailer != null:
-			trailer.repair()
-		else:
-			breakage.repair()
-	else:
-		var _shown := breakage.apply_state(state, velocities)
-
-	if str(data.get("event", "")) == "wrecked":
-		breakage.broke.emit({"kind": "wrecked", "at": _vec3(data.get("at"), body.global_position), "velocity": _vec3(data.get("velocity"), Vector3.ZERO)})
-
-	for c: Variant in data.get("crates", []):
-		if c is Array and (c as Array).size() == 6:
-			game.drop_crate(truck, {"at": Vector3(float(c[0]), float(c[1]), float(c[2])), "velocity": Vector3(float(c[3]), float(c[4]), float(c[5]))})
-
-
-func _mirror_truck(driver: DdGame.Driver, net_id: int, truck_id: StringName, def: Variant) -> void:
-	var truck := DdTruck.new()
-	truck.owner_key = driver.key
-	var definition: Dictionary = def if def is Dictionary else game.trucks.get_truck(truck_id)
-	var made := truck.configure(truck_id, definition, game.trucks.tunables_for(truck_id), game.draws)
-
-	if not made.ok:
-		truck.free()
-		return
-
-	# Frozen before it is in the tree: a mirrored body must never simulate on its own.
-	truck.freeze = true
-	game.add_child(truck)
-	driver.truck = truck
-
-	# Feels nothing (the server decides every loss) but still throws what DAMAGE says came off,
-	# and makes sparks from a hub as it moves.
-	if truck.breakage != null:
-		truck.breakage.simulate = false
-		truck.breakage.debris = game.debris()
-		var key := driver.key
-		truck.damaged.connect(func(e: Dictionary) -> void: game.truck_damaged.emit(key, e))
-		truck.breakage.scraping.connect(func(_w: int, at: Vector3, speed: float) -> void: game.truck_scraping.emit(key, at, speed))
-
-	var behaviour := DdTruckNet.new()
-	behaviour.name = "Net"
-	behaviour.body = truck
-	var _id := _replicate(behaviour, truck, 0, net_id)
-
-
-## The trailer, mirrored: drawn where the server's is, frozen like every mirrored body.
-func _mirror_trailer(driver: DdGame.Driver, net_id: int, def: Variant, load_def: Variant = {}) -> void:
-	var trailer := _make_mirror_trailer(driver, def, load_def) if net_id != 0 else null
-
-	if trailer == null:
-		return
-
-	var behaviour := DdBodyNet.new()
-	behaviour.name = "Net"
-	behaviour.body = trailer
-	var _id := _replicate(behaviour, trailer, 0, net_id)
-
-
-## Somebody's walker, mirrored: a node the snapshots move. The client draws a person under it.
-func _mirror_walker(driver: DdGame.Driver, net_id: int) -> void:
-	var node := Node3D.new()
-	node.name = "Walker_%s" % String(driver.key).validate_node_name()
-	game.add_child(node)
-	driver.walker = node
-	var behaviour := DdWalkerNet.new()
-	behaviour.name = "Net"
-	behaviour.body = node
-	var _id := _replicate(behaviour, node, 0, net_id)
-
-
 func _drop_mirror_walker(key: StringName) -> void:
-	var driver: DdGame.Driver = game.drivers.get(key, null)
-
-	if driver == null or driver.walker == null:
-		return
-
-	var node: Node = driver.walker
-	driver.walker = null
-	_forget(node)
-
-	if is_instance_valid(node):
-		node.queue_free()
+	GSSimDeliveryTick.drop_mirror(self, key, true)
 
 
 func _drop_mirror_truck(key: StringName) -> void:
-	var driver: DdGame.Driver = game.drivers.get(key, null)
-
-	if driver != null and driver.trailer != null:
-		var trailer: Node = driver.trailer
-		driver.trailer = null
-		_forget(trailer)
-
-		if is_instance_valid(trailer):
-			trailer.queue_free()
-
-	if driver == null or driver.truck == null:
-		return
-
-	var truck: Node = driver.truck
-	driver.truck = null
-	_forget(truck)
-
-	if is_instance_valid(truck):
-		truck.queue_free()
-
-
-func _apply_body(data: Dictionary) -> void:
-	var net_id := int(data.get("net_id", 0))
-
-	if net_id == 0 or _entities.has(net_id):
-		return
-
-	var body := RigidBody3D.new()
-	body.name = "Boulder"
-	body.freeze = true
-	var radius := float(data.get("radius", 1.4))
-
-	if game.draws:
-		var mesh := MeshInstance3D.new()
-		var sphere := SphereMesh.new()
-		sphere.radius = radius
-		sphere.height = radius * 2.0
-		mesh.mesh = sphere
-		var material := StandardMaterial3D.new()
-		material.albedo_color = Color(0.45, 0.4, 0.36)
-		mesh.material_override = material
-		body.add_child(mesh)
-
-	game.add_child(body)
-	var behaviour := DdBodyNet.new()
-	behaviour.name = "Net"
-	behaviour.body = body
-	var _id := _replicate(behaviour, body, 0, net_id)
-
+	GSSimDeliveryTick.drop_mirror(self, key, false)
 
 
 func send_chat(peer_id: int, wire: Dictionary) -> void:

@@ -2,6 +2,7 @@ extends GSGameNetIo
 
 ## The bridge's constants, signals and state; [DdNetBridge] holds the wire.
 
+const _identity_script := GSNetIdentity
 const _command_script := GSVehicleCommand
 const DdEvent := preload("dd_event.gd")
 const DdEvents := preload("dd_events.gd")
@@ -14,6 +15,7 @@ const DdToyNet := preload("dd_toy_net.gd")
 const DdMirror := preload("dd_mirror.gd")
 
 const DdGame := preload("../dd_game.gd")
+const _driver_script := DdGame.Driver
 const DdTruck := preload("../dd_truck.gd")
 const DdTrailer := preload("../dd_trailer.gd")
 const DdTrip := preload("../dd_trip.gd")
