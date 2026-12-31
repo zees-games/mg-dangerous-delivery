@@ -200,12 +200,6 @@ func _hold_for_world() -> void:
 	game.hold_clock = _covered
 
 
-## True while the load gate covers the screen: no input, no sampling, no round clock. False
-## without a gate (a suite that adopts a client without its _ready).
-func _covered() -> bool:
-	return gate != null and not gate.is_open()
-
-
 ## Rock coming down: offline the world's own signal, connected the bridge's re-emission of the
 ## server's ROCK event on the mirror world (a mirror never drops rock itself). One handler for
 ## both, so a connected player cannot be the one who does not hear it (it once was).
