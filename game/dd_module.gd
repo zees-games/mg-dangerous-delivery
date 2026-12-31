@@ -100,24 +100,6 @@ func _make_identity() -> Node:
 	return GSPlatformIdentity.new()
 
 
-## The Tab board's columns, from the bank, which only the server has: money, deliveries and
-## the truck. Keyed the way the bridge keys a driver (see [method _make_bridge]).
-func _game_board_fields(session: Object) -> Dictionary:
-	var world := game as DdGame
-	var uid := str(session.call("uid")) if session != null and session.has_method("uid") else ""
-	if world == null or uid == "":
-		return {}
-	var key := StringName("uid:%s" % uid)
-	if not world.drivers.has(key):
-		return {}
-	var acct := world.bank.account(key)
-	var truck := world.trucks.get_truck(StringName(str(acct.get("truck", ""))))
-	return {
-		"money": int(acct.get("money", 0)), "deliveries": int(acct.get("deliveries", 0)),
-		"truck": str(truck.get("name", acct.get("truck", ""))),
-	}
-
-
 ## GameSpice Game's cloud saves: each signed-in driver's account, beside this server's own store.
 func _cloud_save_slot() -> String:
 	return "account"

@@ -413,8 +413,8 @@ func _build_settings() -> void:
 
 
 ## The Tab board: who is driving, in what, with how much money and how many deliveries, how long
-## they have been on and their ping. Online the bank columns come from [DdModule]'s
-## `_game_board_fields`; offline the bank is this client's own.
+## they have been on and their ping. Online the bank columns come from gs-sim on the
+## server (`port_gs_game/columns.rs`); offline the bank is this client's own.
 func _wire_board() -> void:
 	if platform.board == null:
 		return
