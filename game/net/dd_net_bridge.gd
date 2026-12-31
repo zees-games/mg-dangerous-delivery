@@ -26,7 +26,7 @@ func attach(p_game: Object, p_net: GSNetManager) -> GSResult:
 	net.send_fn = _send
 
 	if world.disasters != null and net.is_server:
-		world.disasters.send_fn = func(msg: Dictionary) -> void: _broadcast(DdEvents.Kind.DISASTER, msg)
+		world.disasters.send_fn = Callable(world._native_tick, "send_disaster").bind(self)
 
 	var event := net.messages.register(DdEvent.NAME, DdEvent, GSNetMessage.Delivery.RELIABLE, GSNetMessage.Direction.TO_CLIENT)
 
@@ -165,112 +165,32 @@ func key_of_peer(peer_id: int) -> StringName:
 
 ## Server: an entity for each of the lot's toys, and TOYS naming them.
 func _register_toys() -> void:
-	if net == null or not net.is_server or game == null:
-		return
-	_release_toys()
-	var ids := PackedInt64Array()
-	if game.toys != null:
-		for toy in game.toys.toys:
-			var behaviour := _toy_entity(toy, toy, 0)
-			if behaviour == null:
-				break
-			ids.append(behaviour.identity.net_id)
-	_toys_body = {"map": String(LOT), "ids": Array(ids)}
-	_broadcast(DdEvents.Kind.TOYS, _toys_body)
-
-
-## A toy's behaviour and identity under [param parent], registered under [param net_id] (0
-## allocates: the server); null when the registry refused it. The behaviour before the
-## identity, which collects behaviours in its `_ready`.
-func _toy_entity(toy: GSPropBody, parent: Node, net_id: int) -> DdToyNet:
-	var behaviour := DdToyNet.new()
-	behaviour.name = "Net"
-	behaviour.toy = toy
-	var holder := Node3D.new() if parent != toy else null
-	if holder != null:
-		holder.name = "Toy%d" % _toy_nets.size()
-		parent.add_child(holder)
-	var at: Node = holder if holder != null else toy
-	at.add_child(behaviour)
-	if net.is_server:
-		behaviour.pull()
-	var identity := GSNetIdentity.new()
-	identity.name = "Identity"
-	identity.owner_peer_id = 0
-	identity.authority = GSNetIdentity.Authority.SERVER
-	at.add_child(identity)
-	var registered := net.registry.register(identity, net_id, net.clock.tick, net.config)
-	if not registered.ok:
-		GSLog.warn(CHANNEL, "could not replicate a toy", {"toy": _toy_nets.size(), "error": str(registered.error)})
-		at.remove_child(behaviour)
-		at.remove_child(identity)
-		behaviour.queue_free()
-		identity.queue_free()
-		if holder != null:
-			parent.remove_child(holder)
-			holder.queue_free()
-		return null
-	_toy_nets.append(behaviour)
-	return behaviour
+	GSSimDeliveryTick.register_toys(self)
 
 
 ## Every toy entity out of the registry and out of the tree at once: a new identity on the same
 ## toy collects every behaviour under it in its `_ready`, and a freed one found there broke the
 ## next snapshot. The server's, on a map change or a new set.
 func _release_toys() -> void:
-	for behaviour: DdToyNet in _toy_nets:
-		if not is_instance_valid(behaviour):
-			continue
-		if behaviour.identity != null and net != null and net.registry.has(behaviour.identity.net_id):
-			net.registry.unregister(behaviour.identity.net_id)
-			if net.is_server and net.history != null:
-				net.history.forget(behaviour.identity.net_id)
-		var at := behaviour.get_parent()
-		for node: Node in [behaviour.identity, behaviour]:
-			if node != null and is_instance_valid(node) and node.get_parent() != null:
-				node.get_parent().remove_child(node)
-				node.queue_free()
-		if at != null and at.get_parent() == _toy_holder and _toy_holder != null:
-			_toy_holder.remove_child(at)
-			at.queue_free()
-	_toy_nets.clear()
+	GSSimDeliveryTick.release_toys(self)
 
 
 ## Client, on TOYS: a mirror for every id at once, under the holder, whether this end's toys for
 ## the lot exist yet or not. A client must know every entity a snapshot carries: gs-net stops
 ## reading at the first unknown one. Paired with its toy by index as soon as both are here.
 func _apply_toys(told: Dictionary) -> void:
-	if net == null or net.is_server:
-		return
-	_release_toys()
-	if _toy_holder == null:
-		_toy_holder = Node3D.new()
-		_toy_holder.name = "ToyMirrors"
-		add_child(_toy_holder)
-	_toys_map = told["map_id"]
-	for id in (told["ids"] as PackedInt64Array):
-		var _mirror := _toy_entity(null, _toy_holder, int(id))
-	_pair_pending_toys()
+	GSSimDeliveryTick.apply_toys(self, told["map_id"], told["ids"])
 
 
 ## Client: each mirror handed this end's toy at its index, once this end's toys are for the map
 ## TOYS named; none while they are not (a map change on the way, or another map).
 func _pair_pending_toys() -> void:
-	if net == null or net.is_server or game == null:
-		return
-	var box := game.toys if game.toys != null and _toys_map == LOT else null
-	if box != null and box.count() != _toy_nets.size():
-		GSLog.warn(CHANNEL, "the server's map has a different number of toys", {"server": _toy_nets.size(), "here": box.count()})
-	for i in range(_toy_nets.size()):
-		var behaviour: DdToyNet = _toy_nets[i]
-		behaviour.toy = box.toy(i) if box != null else null
+	GSSimDeliveryTick.pair_toys(self)
 
 
 ## Client: the old lot's toys are about to go; the mirrors stay registered, without them.
 func _unpair_toys() -> void:
-	for behaviour: DdToyNet in _toy_nets:
-		if is_instance_valid(behaviour):
-			behaviour.toy = null
+	GSSimDeliveryTick.unpair_toys(self)
 
 
 ## How many toys this end replicates (a client: mirrors paired with a toy). For a check.
@@ -283,57 +203,7 @@ func toy_count() -> int:
 
 
 func _admit(peer_id: int) -> void:
-	var key: StringName = _player_of_peer.get(peer_id, &"")
-
-	if key == &"":
-		if peer_id > 0:
-			_ready_unseated[peer_id] = true
-		return
-
-	_ready_peers[peer_id] = true
-
-	if profile_link != null:
-		profile_link.peer_joined(peer_id)
-
-	if not net.peers().has(peer_id):
-		net.add_peer(peer_id)
-
-	_tell(peer_id, DdEvents.Kind.HELLO, {
-		"you": String(key), "seed": game.seed_value, "tick_rate": game.tick_rate, "tick": net.clock.tick,
-		"routes": game.documents_in_order(), "weather": game.forced_weather,
-		"mountain": String(game.mountain_id), "mountain_name": game.mountain_name(), "map": game.map_doc(),
-		"config": {
-			"snow_grip": game.config.snow_grip, "rain_grip": game.config.rain_grip,
-			"allow_solo": game.config.allow_solo, "solo_hidden_from_others": game.config.solo_hidden_from_others,
-			"get_out_speed": game.config.get_out_speed,
-		}.merged(game.weather_config()),
-	})
-
-	# A joiner in the middle of a storm hears and sees it at once (natural-disasters, if linked).
-	if game.disasters != null:
-		var _caught_up := game.disasters.send_snapshot(func(msg: Dictionary) -> void: _tell(peer_id, DdEvents.Kind.DISASTER, msg))
-
-	# Decks already sagging or down, which the joiner's mirror would show standing.
-	for route_id: StringName in game.routes:
-		var decks: Array = game.routes[route_id].describe_bridges()
-
-		if not decks.is_empty():
-			_tell(peer_id, DdEvents.Kind.BRIDGE, {"route": String(route_id), "decks": decks})
-
-	# The lot's toys by net id, which the joiner's own are paired with.
-	if not _toys_body.is_empty():
-		_tell(peer_id, DdEvents.Kind.TOYS, _toys_body)
-
-	for other: StringName in game.drivers:
-		_tell(peer_id, DdEvents.Kind.DRIVER, _driver_body(other))
-
-	for body: Node in _net_of:
-		if body is RigidBody3D and not (body is DdTruck):
-			_tell(peer_id, DdEvents.Kind.BODY, {"net_id": int(_net_of[body]), "kind": "boulder", "radius": game.config.boulder_radius})
-
-	_send_garage(key)
-	_broadcast_driver(key)
-	_send_place(key)
+	GSSimDeliveryTick.admit(self, peer_id)
 
 
 func _driver_body(key: StringName) -> Dictionary:
@@ -370,7 +240,7 @@ func server_tick(tick: int) -> void:
 
 ## The forced weather, to everybody: an operator's `dd_weather`.
 func broadcast_weather() -> void:
-	_broadcast(DdEvents.Kind.WEATHER, {"weather": game.forced_weather, "config": game.weather_config()})
+	GSSimDeliveryTick.broadcast_weather(self)
 
 
 func _send_trip(key: StringName) -> void:
@@ -438,21 +308,6 @@ func client_tick(tick: int, command: GSVehicleCommand) -> void:
 
 func _on_event(message: GSNetMessage) -> void:
 	GSSimDeliveryTick.event(self, message)
-
-
-func _apply_hello(data: Dictionary) -> void:
-	local_key = StringName(str(data.get("you", "")))
-	game.seed_value = int(data.get("seed", 1))
-	var settings: Dictionary = data.get("config", {})
-
-	for setting: String in settings:
-		if setting in game.config:
-			game.config.set(setting, settings[setting])
-
-	var forced: Variant = data.get("weather", {})
-	game.forced_weather = forced if forced is Dictionary else {}
-	game.adopt_documents(data.get("routes", []), StringName(str(data.get("mountain", ""))), data.get("map", null))
-	hello_received.emit(local_key)
 
 
 func _drop_mirror_walker(key: StringName) -> void:
