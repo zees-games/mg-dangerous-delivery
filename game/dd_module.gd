@@ -526,10 +526,6 @@ func _wire_map(world: DdGame) -> void:
 var _bot_pool: Array = GSBotNames.POOL
 var _bot_fallback: Array = GSBotNames.POOL
 
-func _game_tick(_tick: int, delta: float) -> void:
-	GSSimDeliveryTick.module_tick(self, delta)
-
-
 ## A name for a stand-in from gs-bot's pool that nobody on the mountain has, so the board
 ## and the feed read like people ("Hauler 2" read like a placeholder in the first play test).
 static func _bot_name(world: DdGame) -> String:
