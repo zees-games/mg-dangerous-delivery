@@ -1,4 +1,4 @@
-extends Node3D
+extends GSSimDeliveryNode
 
 ## The mountain's constants, signals, [Driver] record and state; [DdGame] holds its rules.
 

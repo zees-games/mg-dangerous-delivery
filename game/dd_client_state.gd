@@ -1,4 +1,4 @@
-extends Node3D
+extends GSSimDeliveryClientNode
 
 ## The state and preloads of dd_client.gd, split out to keep each script under the size gate.
 

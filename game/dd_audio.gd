@@ -1,4 +1,4 @@
-extends Node
+extends GSSimDeliveryAudioNode
 
 const DdAmbience := preload("dd_ambience.gd")
 const DdPaths := preload("dd_paths.gd")
@@ -285,12 +285,6 @@ static func gear_pitch(speed_ms: float, gear: int, rev: float) -> float:
 
 	var f := clampf(absf(speed_ms) / TOP_SPEED, 0.0, 1.0)
 	return 0.55 + lerpf(0.0, lerpf(0.3, 1.0, clampf(rev, 0.0, 1.0)), clampf(f / 0.03, 0.0, 1.0)) * 0.9
-
-
-# native-twin: GSSimDeliverySound.frame
-func _process(delta: float) -> void:
-	if _mix != null and manager != null:
-		_mix.frame(self, GSAudioAmbience.DEFAULT_LEVEL, delta)
 
 
 func rock() -> bool:

@@ -1,4 +1,4 @@
-extends Control
+extends GSSimDeliveryHudNode
 
 ## What a driver sees over the road: stage progress, money, load, speed, sky, the trip's pay, and the side buttons with their keys.
 ## Fed, never asking: [DdClient] calls [method show_trip] each frame, so a mirroring client and an offline one draw identically.
@@ -275,7 +275,3 @@ func say(text: String, seconds: float = 2.5, color: Color = Color(0, 0, 0, 0)) -
 
 func message() -> String:
 	return _message.text if _message_left > 0.0 else ""
-
-
-func _process(delta: float) -> void:
-	GSSimDeliveryTick.hud_frame(self, delta)

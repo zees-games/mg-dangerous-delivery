@@ -1,4 +1,4 @@
-extends Control
+extends GSSimDeliveryHudNode
 
 ## The player asked for the settings screen. The client owns it; the lot only has the button.
 signal settings_requested
@@ -251,10 +251,6 @@ func refresh(view: Dictionary) -> void:
 		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		button.pressed.connect(func() -> void: _do("upgrade", {"kind": kind}))
 		_upgrades.add_child(button)
-
-
-func _process(delta: float) -> void:
-	GSSimDeliveryTick.garage_frame(self, delta)
 
 
 ## Everything drawn over the lot by somebody else (the shell's ballot panels) as one rect in

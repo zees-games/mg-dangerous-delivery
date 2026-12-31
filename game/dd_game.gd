@@ -1167,75 +1167,14 @@ static func roaming(driver: Driver) -> bool:
 	return driver != null and driver.truck != null and driver.trip == null
 
 
-## What the use key does for [param key] where they are: [code]{action, truck, text}[/code]
-## ([code]action[/code] empty for nothing). [param owns] and [param money] are the bank's,
-## [param at] where they stand on foot, so the HUD's words and the server's choice agree.
+## Ask the native proximity rules with the caller's own bank view.
 func use_choice(key: StringName, owns: Callable, money: int, at: Vector3 = Vector3.INF) -> Dictionary:
-	var driver: Driver = drivers.get(key, null)
-	var none := {"action": "", "text": ""}
-
-	if driver == null or driver.is_bot or driver.trip != null:
-		return none
-
-	if driver.on_foot:
-		var here := at if at.is_finite() else driver.walk_at
-
-		# Their own truck, parked: get in.
-		if driver.truck != null and is_instance_valid(driver.truck) and _beside(driver.truck as DdTruck, here):
-			return {"action": "get_in", "truck": String((driver.truck as DdTruck).truck_id),
-				"text": "E  Get in your %s" % str(trucks.get_truck((driver.truck as DdTruck).truck_id).get("name", "truck"))}
-
-		# A salesperson: buy theirs, or drive it away if it is already yours.
-		var selling := lot.seller_near(here) if lot != null else &""
-
-		# Up to a gate on foot: a route is driven.
-		if selling == &"":
-			for id: StringName in gates:
-				var gate := gates[id] as DdGate
-
-				if gate.global_position.distance_to(here) < 30.0:
-					return {"action": "", "text": "On foot this is as far as you go: bring a truck to the gate"}
-
-		if selling != &"":
-			var def := trucks.get_truck(selling)
-			var label := str(def.get("name", selling))
-
-			if bool(owns.call(selling)):
-				return {"action": "drive", "truck": String(selling), "text": "E  Drive your %s" % label}
-
-			var price := int(def.get("price", 0))
-
-			if money < price:
-				return {"action": "", "text": "The %s is $%s; you have $%s" % [label, DdLot._thousands(price), DdLot._thousands(money)]}
-
-			return {"action": "buy_truck", "truck": String(selling), "text": "E  Buy the %s for $%s" % [label, DdLot._thousands(price)]}
-
-		return none
-
-	if roaming(driver):
-		var truck := driver.truck as DdTruck
-		var gate := gate_at(truck.global_position)
-
-		# At a gate: the route's load is offered, or what it takes to be offered it.
-		if gate != null:
-			var doc: Dictionary = documents.get(gate.route_id, {})
-
-			if not is_unlocked(key, gate.route_id):
-				return {"action": "", "text": "%s is closed to you: deliver a level %d route first" % [str(doc.get("name", gate.route_id)), int(doc.get("level", 1)) - 1]}
-
-			var load_def := cargo.get_load(StringName(str(doc.get("cargo", "crates"))))
-			return {"action": "accept", "route": String(gate.route_id),
-				"text": "E  Accept the delivery: %s, %s, from $%s" % [str(doc.get("name", gate.route_id)), str(load_def.get("name", "")).to_lower(), DdLot._thousands(route_pay(gate.route_id))]}
-
-		if absf(truck.forward_speed()) < config.get_out_speed:
-			return {"action": "get_out", "text": "E  Get out"}
-
-	return none
+	return choice_for(key, owns, money, at)
 
 
 ## The use key: whatever [method use_choice] says it does here, done.
 func use(key: StringName) -> GSResult:
-	var choice := use_choice(key, func(id: StringName) -> bool: return bank.owns(key, id), bank.money(key))
+	var choice := _account_choice(key)
 
 	match str(choice["action"]):
 		"accept":
@@ -1449,10 +1388,6 @@ func _park(driver: Driver, seated_now: bool, near: Vector3 = Vector3.INF) -> boo
 		_put_on_foot(driver, door_of(truck))
 
 	return true
-
-
-func _physics_process(delta: float) -> void:
-	GSSimDeliveryTick.physics(self, delta)
 
 
 ## One tick of the world. The server's module calls it; offline, the physics frame does.

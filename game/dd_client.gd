@@ -256,19 +256,6 @@ func _on_truck_scraping(key: StringName, at: Vector3, speed: float) -> void:
 	var _s := effects.spawn(&"sparks", Transform3D(Basis(), at), clampf(speed / 15.0, 0.5, 2.0))
 
 
-## Once a frame, after the camera has followed the truck: gs-fx computes the jolt and touches
-## no camera, so it is added here and taken off before the next follow.
-func _present_effects(delta: float) -> void:
-	if effects == null:
-		return
-
-	effects.viewer_position = camera.global_position
-	effects.viewer_forward = -camera.global_basis.z
-	effects.advance(delta)
-	_shaken = camera.global_basis * effects.shake.offset()
-	camera.global_position += _shaken
-
-
 func _driver() -> DdGame.Driver:
 	return game.drivers.get(local_key, null) if game != null else null
 
@@ -571,82 +558,6 @@ func board_snapshot() -> Dictionary:
 	return {"server": {"name": "Dangerous Delivery", "game": "offline"}, "players": rows}
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	# Nothing acts behind the cover: no look, key, orbit or panel.
-	if _covered():
-		return
-
-	if touch != null:
-		# The mouse a finger emulates is the finger's own event below, not a second look.
-		if event is InputEventMouse and event.device == InputEvent.DEVICE_ID_EMULATION:
-			return
-		if _touch_look(event):
-			return
-
-	# The mouse looks round on foot, only while it is captured (a menu or the panel frees it).
-	var motion := event as InputEventMouseMotion
-	var button := event as InputEventMouseButton
-
-	if button != null and button.button_index == MOUSE_BUTTON_LEFT:
-		if _capture_on_click(button):
-			return
-		_orbit_held = button.pressed and _can_orbit()
-		return
-
-	# Any input on the row, not only a mouse button: a player who moved a wheel row onto a key
-	# on the Controls page expects that key to jump, and a button-only test left it doing nothing.
-	if event.is_action_pressed(GSMenuBindings.JUMP_ACTION):
-		# Wheel up or down (Controls page), on foot only: in a truck the wheel does nothing.
-		if _walking() and not garage.visible and not (chat != null and chat.is_typing()):
-			_wheel_jump = true
-		return
-
-	if motion != null:
-		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and _walking():
-			_mouse += motion.relative
-		elif _orbit_held and _can_orbit():
-			# The on-foot look, the same scale and signs ([GSTpsMotor]): drag right to swing the view right.
-			_orbit.x = wrapf(_orbit.x - motion.relative.x * MOUSE_SENSITIVITY, -PI, PI)
-			_orbit.y = clampf(_orbit.y + motion.relative.y * MOUSE_SENSITIVITY, ORBIT_PITCH_MIN, ORBIT_PITCH_MAX)
-		return
-
-	var key := event as InputEventKey
-
-	if key == null or not key.pressed or key.echo:
-		return
-
-	if chat != null and chat.is_typing():
-		return
-
-	# Each a row of [DdBindings], matched by its action so a key moved on the Controls page
-	# moves what it does here. Escape is a keycode: no row may hold it.
-	if key.is_action(DdBindings.USE):
-		# Only when it does something here; the world decides what (the same `use_choice`).
-		if use_prompt().begins_with("E") or use_action() != "":
-			_act("use")
-	elif key.is_action(DdBindings.FLASHLIGHT):
-		_flash_pressed()
-	elif key.is_action(DdBindings.SOLO):
-		_act("solo")
-	elif key.is_action(DdBindings.RESPAWN):
-		_act("respawn")
-	elif key.is_action(DdBindings.RESTART):
-		_act("restart")
-	elif key.is_action(DdBindings.SKIP):
-		_act("skip")
-	elif key.is_action(DdBindings.CAMERA):
-		if _walking():
-			toggle_foot_view()
-		else:
-			cycle_camera()
-	elif key.is_action(DdBindings.MENU):
-		# The settings from the road, where the lot's button is not on screen.
-		if settings != null:
-			settings.open()
-	elif key.is_action(DdBindings.GARAGE) or key.physical_keycode == KEY_ESCAPE:
-		_act("garage")
-
-
 ## The touch controls, on a touch device only: the buttons are [DdTouch]'s, and a finger on the bare screen looks (on foot) or orbits the view (in a truck).
 func _build_touch() -> void:
 	if not GSPlatform.has_touch():
@@ -664,68 +575,14 @@ func _tv(id: StringName) -> float:
 	return touch.held(id) if touch != null and not _covered() else 0.0
 
 
-func _touch_pressed(id: StringName) -> void:
-	if _covered() or garage.visible or (chat != null and chat.is_typing()):
-		return
-	match id:
-		DdTouch.USE:
-			if use_prompt().begins_with("E") or use_action() != "":
-				_act("use")
-		DdTouch.RESPAWN:
-			_act("respawn")
-		DdTouch.LOT:
-			_act("garage")
-		DdTouch.CAMERA:
-			if _walking():
-				toggle_foot_view()
-			else:
-				cycle_camera()
-
-
-## One finger looks: it starts on bare screen and follows until it lifts. True when the event was one.
-func _touch_look(event: InputEvent) -> bool:
-	var press := event as InputEventScreenTouch
-	if press != null:
-		if press.pressed and touch.look_finger < 0 and not touch.contains_point(press.position):
-			touch.look_finger = press.index
-		elif not press.pressed and press.index == touch.look_finger:
-			touch.look_finger = -1
-		return true
-	var drag := event as InputEventScreenDrag
-	if drag == null:
-		return false
-	if drag.index != touch.look_finger:
-		return true
-	if _walking():
-		_mouse += drag.relative
-	elif _can_orbit_touch():
-		_orbit.x = wrapf(_orbit.x - drag.relative.x * MOUSE_SENSITIVITY, -PI, PI)
-		_orbit.y = clampf(_orbit.y + drag.relative.y * MOUSE_SENSITIVITY, ORBIT_PITCH_MIN, ORBIT_PITCH_MAX)
-	return true
-
-
-## The same test as [method _can_orbit] without the mouse pointer, which a phone does not have.
-func _can_orbit_touch() -> bool:
-	var me := _driver()
-	return me != null and me.truck != null and not _walking() and camera_mode != CameraMode.CAB
-
-
 func _say_refusal(result: GSResult) -> void:
 	if result != null and not result.ok:
 		hud.say(result.error.message, 2.0, Color(1.0, 0.7, 0.4))
 
 
-func _physics_process(delta: float) -> void:
-	GSSimDeliveryTick.client_input(self, delta)
-
-
 ## Forward speed: the body's own offline, the replicated one on a mirror.
 func _speed_of(me: DdGame.Driver) -> float:
 	return GSSimDeliveryTick.driver_speed(self, me)
-
-
-func _process(delta: float) -> void:
-	GSSimDeliveryTick.client_frame(self, delta)
 
 
 ## What the HUD shows: from the trip this client holds offline, from the server's TRIP online.
@@ -767,23 +624,6 @@ func _apply_pointer() -> void:
 	if want == Input.MOUSE_MODE_CAPTURED and GSPlatform.is_web():
 		return
 	Input.mouse_mode = want
-
-
-## Takes the pointer in a browser on the click [method _apply_pointer] waits for. True when it did,
-## so that click does not also orbit.
-func _capture_on_click(button: InputEventMouseButton) -> bool:
-	if not button.pressed or not GSPlatform.is_web():
-		return false
-	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or pointer_mode() != Input.MOUSE_MODE_CAPTURED:
-		return false
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	return true
-
-
-## Whether a held left button may orbit the camera: driving, in the chase or the high view, with no menu or garage up. The cab view looks out of the windscreen and keeps it.
-func _can_orbit() -> bool:
-	var me := _driver()
-	return me != null and me.truck != null and not _walking() and camera_mode != CameraMode.CAB and pointer_mode() != Input.MOUSE_MODE_VISIBLE
 
 
 ## Whether this player is walking now: on foot, with a body, not on a road.
@@ -834,64 +674,6 @@ func _place_walker(where: Transform3D) -> void:  # hot-script: wiring once per w
 	_finish_loading()
 
 
-## One tick on foot: the keys and the mouse into an intent, the walker moved, and the place
-## reported (offline straight to the world; connected, [member bridge]'s walk report goes with
-## the next input).
-## The strip's words off a road: the lot, or the open road, wherever this player is.
-func _where_on_foot() -> String:
-	var me := _driver()
-	var at := Vector3.INF
-
-	if me != null:
-		at = (me.truck as Node3D).global_position if me.truck != null and not me.on_foot and is_instance_valid(me.truck) \
-			else (walker.global_position if walker != null else me.walk_at)
-
-	if at.is_finite() and game.lot != null and game.lot.contains(at, 2.0):
-		return "THE LOT — %s" % game.mountain_name().to_upper()
-
-	return game.mountain_name().to_upper()
-
-
-## What the use key would do where this player is: the world's own `use_choice`, asked with
-## what this machine knows of their money and trucks (its world's bank offline, the server's
-## GARAGE connected) and where its walker really is.
-func use_choice() -> Dictionary:
-	if game == null or _on_road():
-		return {"action": "", "text": ""}
-
-	var at := walker.global_position if walker != null and walker.visible else Vector3.INF
-	if _offline:
-		# This machine's own bank answers directly; the garage view (every route and truck) is for the garage screen.
-		var key := local_key
-		return game.use_choice(key, func(id: StringName) -> bool: return game.bank.owns(key, id), game.bank.money(key), at)
-	var view: Dictionary = bridge.garage_view if bridge != null else {}
-	var owned := {}
-
-	for t: Dictionary in view.get("trucks", []):
-		if bool(t.get("owned", false)):
-			owned[StringName(str(t["id"]))] = true
-
-	return game.use_choice(local_key, func(id: StringName) -> bool: return owned.has(id), int(view.get("money", 0)), at)
-
-
-## The use key's words for the HUD; "" for nothing.
-func use_prompt() -> String:
-	return str(use_choice().get("text", ""))
-
-
-func use_action() -> String:
-	return str(use_choice().get("action", ""))
-
-
-## F5 on foot: over the shoulder or through the eyes, where `mp_forceview` allows both.
-func toggle_foot_view() -> void:
-	if force_view != 0:
-		hud.say("This server allows only this camera")
-		return
-
-	foot_first_person = not foot_first_person
-
-
 ## The person under [param node] (a walker the snapshots or the world move), built the first time with their name over them. Asked for by [member _view], once per walker.
 func _make_walker(node: Node3D, k: StringName) -> void:
 	var person := GSHumanoidFigure.new()
@@ -925,19 +707,6 @@ func _seat_driver(k: StringName, truck: DdTruck) -> void:
 		person.position = (seat["at"] as Vector3) - Vector3.UP * person.seat_height()
 
 	person.visible = true
-
-
-## The camera key: the next camera the server's `mp_forceview` allows, and a line when it
-## allows only the one in use.
-func cycle_camera() -> void:
-	var next := camera_mode
-	for i in 3:
-		next = (next + 1) % 3 as CameraMode
-		if camera_allowed(next):
-			break
-	if next == camera_mode and hud != null:
-		hud.say("This server allows only this camera")
-	camera_mode = next
 
 
 ## Whether `mp_forceview` allows [param mode]: the cab is first person, the others third.
