@@ -614,108 +614,39 @@ func _on_mountain_changed(id: StringName) -> void:
 
 
 func _send_garage(key: StringName) -> void:
-	var peer := peer_of(key)
-
-	if peer > 0 and _ready_peers.has(peer):
-		_tell(peer, DdEvents.Kind.GARAGE, game.garage_view(key))
+	GSSimDeliveryTick.send_garage(self, key)
 
 
 func notice(peer_id: int, text: String) -> void:
-	_tell(peer_id, DdEvents.Kind.SAY, {"text": text, "tone": "info"})
+	GSSimDeliveryTick.notice(self, peer_id, text)
 
 
 func _say_to(key: StringName, text: String, tone: String) -> void:
-	var peer := peer_of(key)
-
-	if peer > 0:
-		_tell(peer, DdEvents.Kind.SAY, {"text": text, "tone": tone})
+	GSSimDeliveryTick.say_to(self, key, text, tone)
 
 
 func _broadcast(kind: int, data: Dictionary) -> void:
-	if data.is_empty():
-		return
-
-	for peer_id in _ready_peers.keys():
-		_tell(int(peer_id), kind, data)
+	GSSimDeliveryTick.broadcast(self, kind, data)
 
 
 ## One peer, never zero: `net.send(msg, 0)` is a broadcast in gs-net.
 func _tell(peer_id: int, kind: int, data: Dictionary) -> void:
-	if peer_id <= 0 or net == null:
-		return
-
-	net.send(DdEvent.new(kind, DdEvents.write_json(data)), peer_id)
+	GSSimDeliveryTick.tell(self, peer_id, kind, data)
 
 
 
 func receive_input(peer_id: int, payload: PackedByteArray) -> GSResult:
-	if net == null or not net.is_server:
-		return GSResult.fail(GSError.CODE_FORBIDDEN, "Only the server takes input.")
-
-	var key: StringName = _player_of_peer.get(peer_id, &"")
-
-	if key == &"":
-		return GSResult.fail(GSError.CODE_FORBIDDEN, "That peer has no player.")
-
-	if payload.size() <= ACK_BYTES:
-		return GSResult.fail(GSError.CODE_PARSE, "Input packet is too short.")
-
-	var _acked := net.receive_ack_payload(peer_id, payload.slice(0, ACK_BYTES))
-	game.set_command(key, DdEvents.read_drive(GSNetReader.new(payload.slice(ACK_BYTES, ACK_BYTES + DRIVE_BYTES))))
-	var walked := DdEvents.read_walk(GSNetReader.new(payload.slice(ACK_BYTES + DRIVE_BYTES)))
-
-	if not walked.is_empty():
-		var _accepted := game.walk(key, walked["at"], float(walked["yaw"]))
-
-	return GSResult.success(true)
-
-
-func receive_request(peer_id: int, payload: PackedByteArray) -> GSResult:
-	return net.receive(payload, peer_id) if net != null else GSResult.fail(GSError.CODE_STATE, "No manager.")
-
-
-func receive_event(payload: PackedByteArray) -> GSResult:
-	return net.receive(payload, 1) if net != null else GSResult.fail(GSError.CODE_STATE, "No manager.")
+	return GSSimDeliveryTick.receive_input(self, peer_id, payload)
 
 
 func _on_request(message: GSNetMessage) -> void:
-	var ask := message as DdRequest
-
-	if ask == null or net == null or not net.is_server:
-		return
-
-	var peer_id := ask.sender_peer_id
-
-	match ask.kind:
-		DdEvents.Ask.READY:
-			_admit(peer_id)
-		DdEvents.Ask.ACT:
-			var key: StringName = _player_of_peer.get(peer_id, &"")
-
-			if key == &"":
-				return
-
-			var args := DdEvents.read_json(ask.reader())
-
-			# A chat line is the services' to judge (rate limits, gags), so it is handed on,
-			# never acted on here.
-			if str(args.get("action", "")) == "say":
-				say_requested.emit(peer_id, StringName(str(args.get("channel", "all"))), str(args.get("text", "")))
-				return
-
-			var done := act(key, args)
-
-			if not done.ok:
-				notice(peer_id, done.error.message)
-
-			_send_garage(key)
-			_send_trip(key)
+	GSSimDeliveryTick.request(self, message)
 
 
 ## What a garage button or a key asks for, answered by the world. Server side, and the same
 ## call an offline client makes against its own world.
 func act(key: StringName, args: Dictionary) -> GSResult:
-	return DdBridgeActs.run(game, key, args)
+	return GSSimDeliveryTick.act(self, key, args)
 
 
 
@@ -724,16 +655,11 @@ func ask_ready() -> void:
 
 
 func ask_act(action: String, args: Dictionary = {}) -> void:
-	var body := args.duplicate()
-	body["action"] = action
-	_ask(DdEvents.Ask.ACT, body)
+	GSSimDeliveryTick.ask_act(self, action, args)
 
 
 func _ask(kind: int, data: Dictionary) -> void:
-	if net == null or net.is_server:
-		return
-
-	net.send(DdRequest.new(kind, DdEvents.write_json(data)), 1)
+	GSSimDeliveryTick.ask(self, kind, data)
 
 
 ## Once a tick on a connected client: what is pressed, with the latest snapshot acknowledged.
@@ -742,64 +668,7 @@ func client_tick(tick: int, command: GSVehicleCommand) -> void:
 
 
 func _on_event(message: GSNetMessage) -> void:
-	var event := message as DdEvent
-
-	if event == null or game == null or net == null or net.is_server:
-		return
-
-	var data := DdEvents.read_json(event.reader())
-
-	match event.kind:
-		DdEvents.Kind.HELLO:
-			_apply_hello(data)
-		DdEvents.Kind.TOYS:
-			var ids := PackedInt64Array()
-			for raw: Variant in data.get("ids", []):
-				ids.append(int(raw))
-			_apply_toys({"map_id": StringName(str(data.get("map", ""))), "ids": ids})
-		DdEvents.Kind.DRIVER:
-			_apply_driver(data)
-		DdEvents.Kind.GONE:
-			_apply_gone(data)
-		DdEvents.Kind.PLACE:
-			_apply_place(data)
-		DdEvents.Kind.TRIP:
-			trip_view = data
-			trip_received.emit(data)
-		DdEvents.Kind.GARAGE:
-			garage_view = data
-			garage_received.emit(data)
-		DdEvents.Kind.SAY:
-			if data.get("wire") is Dictionary:
-				chat_received.emit(data["wire"])
-			else:
-				said.emit(str(data.get("text", "")), str(data.get("tone", "info")))
-				notice_received.emit(str(data.get("text", "")))
-		DdEvents.Kind.WEATHER:
-			var forced: Variant = data.get("weather", {})
-			game.forced_weather = forced if forced is Dictionary else {}
-			game.apply_weather_config(data.get("config", {}))
-		DdEvents.Kind.DISASTER:
-			if game.disasters != null and game.disasters.linked():
-				GSLog.result(CHANNEL, "a disaster message", game.disasters.receive(data))
-		DdEvents.Kind.BODY:
-			_apply_body(data)
-		DdEvents.Kind.MOUNTAIN:
-			var id := StringName(str(data.get("mountain", "")))
-			game.adopt_documents(data.get("routes", []), id, data.get("map", null))
-			mountain_received.emit(id, str(data.get("name", "")))
-		DdEvents.Kind.DAMAGE:
-			_apply_damage(data)
-		DdEvents.Kind.BRIDGE:
-			_apply_bridge(data)
-		DdEvents.Kind.ROCK:
-			# On the mirror world, where the client listens for it offline too.
-			var at: Variant = data.get("at", [])
-
-			if at is Array and (at as Array).size() == 3:
-				game.boulder_dropped.emit(StringName(str(data.get("route", ""))), Vector3(float(at[0]), float(at[1]), float(at[2])))
-		DdEvents.Kind.BODY_GONE:
-			_apply_body_gone(data)
+	GSSimDeliveryTick.event(self, message)
 
 
 func _apply_gone(data: Dictionary) -> void:
@@ -1070,38 +939,25 @@ func _apply_body(data: Dictionary) -> void:
 
 
 func send_chat(peer_id: int, wire: Dictionary) -> void:
-	if link == null:
-		return
-
-	_tell(peer_id, DdEvents.Kind.SAY, {"text": "%s: %s" % [wire.get("from", ""), wire.get("text", "")], "tone": "chat", "wire": wire})
+	GSSimDeliveryTick.send_chat(self, peer_id, wire)
 
 
 func receive_voice(peer_id: int, payload: PackedByteArray) -> GSResult:
-	if net != null and net.is_server:
-		voice_requested.emit(peer_id, payload)
-
-		if voice_relay_fn.is_valid():
-			voice_relay_fn.call(peer_id, payload)
-	else:
-		voice_arrived.emit(payload)
-
-	return GSResult.success(true)
+	return GSSimDeliveryTick.receive_voice(self, peer_id, payload)
 
 
 ## A client's microphone frame, up to the server.
 func send_voice_up(payload: PackedByteArray) -> void:
-	if link != null:
-		link.send_voice(1, payload)
+	GSSimDeliveryTick.send_voice(self, 1, payload)
 
 
 ## A chat line from this client. The services judge it on the server.
 func ask_say(channel_id: StringName, text: String) -> void:
-	ask_act("say", {"channel": String(channel_id), "text": text})
+	GSSimDeliveryTick.ask_say(self, channel_id, text)
 
 
 func send_voice(peer_id: int, payload: PackedByteArray) -> void:
-	if link != null:
-		link.send_voice(peer_id, payload)
+	GSSimDeliveryTick.send_voice(self, peer_id, payload)
 
 
 func entity_count() -> int:
@@ -1123,57 +979,3 @@ func describe_lines() -> PackedStringArray:
 		lines.append_array(link.describe_lines())
 
 	return lines
-
-
-## The actions a player can take, as one table both ends call: the server's bridge for a
-## request, an offline client for a key or a button. One place, so offline and online cannot
-## mean different things by "skip".
-class DdBridgeActs:
-	static func run(world: Node, key: StringName, args: Dictionary) -> GSResult:
-		var acct: Dictionary = world.bank.account(key)
-
-		var action := str(args.get("action", ""))
-
-		# Trucks are bought, chosen and upgraded in the lot: at the panel (G) anywhere in it, or
-		# from a salesperson. A stand-in has no lot.
-		if action in ["buy_truck", "select_truck", "upgrade"] and not world.in_lot(key):
-			return GSResult.fail(GSError.CODE_FORBIDDEN, "Trucks are bought and upgraded in the lot.")
-
-		match action:
-			"start":
-				# SET OFF: to the route's gate (or onto it, under `quick_start`).
-				return world.go_to_gate(key, StringName(str(args.get("route", ""))))
-			"accept":
-				return world.accept(key)
-			"buy_truck":
-				return world.buy_truck(key, StringName(str(args.get("truck", ""))))
-			"select_truck":
-				return world.select_truck(key, StringName(str(args.get("truck", ""))))
-			"drive":
-				return world.drive_off(key, StringName(str(args.get("truck", ""))))
-			"use":
-				return world.use(key)
-			"get_in":
-				return world.get_in(key)
-			"get_out":
-				return world.get_out(key)
-			"upgrade":
-				return world.buy_upgrade(key, StringName(str(acct["truck"])), str(args.get("kind", "")))
-			"respawn":
-				return world.respawn(key)
-			"restart":
-				return world.restart(key, StringName(str(args.get("route", ""))))
-			"lot":
-				return world.back_to_lot(key)
-			"skip":
-				return world.skip(key)
-			"solo":
-				var driver = world.drivers.get(key, null)
-				return world.set_solo(key, not driver.solo if driver != null else true)
-			"flashlight":
-				return world.toggle_flashlight(key)
-			"garage":
-				world.end_trip(key)
-				return GSResult.success(null)
-
-		return GSResult.fail(GSError.CODE_INVALID, "Nothing called '%s'." % args.get("action", ""))

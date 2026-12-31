@@ -5,6 +5,7 @@ const DdEvents := preload("dd_events.gd")
 ## Anything the authority tells a client that is not a snapshot. Reliable, to clients.
 
 const NAME := &"delivery.event"
+const _kind_limit := DdEvents.Kind.size()
 const KIND_BITS := 5
 const MAX_BODY := 140000
 
@@ -21,16 +22,6 @@ func _init(p_kind: int = 0, p_body: PackedByteArray = PackedByteArray()) -> void
 
 func _type_name() -> StringName:
 	return NAME
-
-
-func _write(writer: GSNetWriter) -> void:
-	writer.write_uint(kind, KIND_BITS)
-	writer.write_bytes(body)
-
-
-func _read(reader: GSNetReader) -> void:
-	kind = reader.read_uint(KIND_BITS)
-	body = reader.read_bytes(MAX_BODY)
 
 
 func _validate() -> GSResult:

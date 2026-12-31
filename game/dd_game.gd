@@ -709,43 +709,7 @@ func buy_upgrade(key: StringName, truck_id: StringName, kind: String) -> GSResul
 ## to them, every truck with whether they own it, and the upgrades on the truck they drive.
 ## The server sends exactly this; offline the client asks for it directly.
 func garage_view(key: StringName) -> Dictionary:
-	var acct := bank.account(key)
-	var out_routes: Array = []
-
-	for id in route_order:
-		var doc: Dictionary = documents[id]
-		var road: DdRoute = routes[id]
-		var load_def := cargo.get_load(StringName(str(doc.get("cargo", "crates"))))
-		out_routes.append({
-			"id": String(id), "name": doc["name"], "level": int(doc["level"]), "blurb": doc["blurb"],
-			"length": int(road.length()), "stages": road.stages(), "cargo": str(load_def.get("name", "")),
-			"challenges": road.challenge_count(),
-			"pay": int(round(float(doc["pay"]) * float(load_def.get("pay", 1.0)) * (1.0 + config.level_pay_step * float(int(doc["level"]) - 1)))),
-			"locked": not is_unlocked(key, id), "delivered": bank.has_delivered(key, id),
-		})
-
-	var out_trucks: Array = []
-
-	for id in trucks.order:
-		var def := trucks.get_truck(id)
-		out_trucks.append({
-			"id": String(id), "name": def.get("name", id), "blurb": def.get("blurb", ""),
-			"price": int(def.get("price", 0)), "pay": float(def.get("pay", 1.0)),
-			"owned": bank.owns(key, id), "selected": str(acct["truck"]) == String(id),
-		})
-
-	var out_upgrades: Array = []
-	var current := StringName(str(acct["truck"]))
-
-	for kind: String in DdTrucks.UPGRADES:
-		var level := bank.upgrade_level(key, current, kind)
-		out_upgrades.append({
-			"kind": kind, "name": DdTrucks.UPGRADES[kind]["name"], "level": level,
-			"levels": int(DdTrucks.UPGRADES[kind]["levels"]), "cost": trucks.upgrade_cost(current, kind, level),
-		})
-
-	return {"money": int(acct["money"]), "mountain": mountain_name(), "routes": out_routes, "trucks": out_trucks, "upgrades": out_upgrades,
-		"quick_start": config.quick_start}
+	return GSSimDeliveryTick.garage_view(self, key)
 
 
 ## The lot, south of every route: centred under their starts, past the furthest south any of
@@ -1013,66 +977,20 @@ func _make_walker(driver: Driver) -> void:
 
 ## Puts [param driver] on foot at [param where], and tells their machine.
 func _put_on_foot(driver: Driver, where: Transform3D) -> void:
-	driver.on_foot = true
-	driver.walk_at = where.origin
-	driver.walk_yaw = where.basis.get_euler().y
-
-	if driver.walker != null:
-		driver.walker.global_position = where.origin
-		driver.walker.rotation = Vector3(0.0, driver.walk_yaw, 0.0)
-
-	walker_placed.emit(driver.key)
+	GSSimDeliveryTick.put_on_foot(self, driver, where)
 
 
 ## A walker's own machine says where they got to. Accepted unless the step is longer than a
 ## run allows or ends somewhere nobody on foot may be; refused, they are told where to stand
 ## (at most twice a second). Returns whether it was accepted.
 func walk(key: StringName, at: Vector3, yaw: float) -> bool:
-	var driver: Driver = drivers.get(key, null)
-
-	if driver == null or not driver.on_foot or driver.walker == null:
-		return false
-
-	if not at.is_finite() or not is_finite(yaw):
-		return false
-
-	if at.y < WALK_FLOOR:
-		_put_on_foot(driver, spawn_transform(driver))
-		return false
-
-	var step := at - driver.walk_at
-
-	if Vector2(step.x, step.z).length() > WALK_STEP_MAX or absf(step.y) > WALK_STEP_MAX * 2.0 or not walkable(at):
-		if _now - driver.corrected_at >= WALK_CORRECT_SECONDS:
-			driver.corrected_at = _now
-			_put_on_foot(driver, Transform3D(Basis(Vector3.UP, driver.walk_yaw), driver.walk_at))
-
-		return false
-
-	driver.walk_at = at
-	driver.walk_yaw = wrapf(yaw, -PI, PI)
-	driver.walker.global_position = at
-	driver.walker.rotation = Vector3(0.0, driver.walk_yaw, 0.0)
-	return true
+	return GSSimDeliveryTick.walk_player(self, key, at, yaw)
 
 
 ## Whether somebody on foot may stand at [param at] (world): on the lot, or on the land and its
 ## roads, never past a gate's line toward a route.
 func walkable(at: Vector3) -> bool:
-	if at.y < WALK_FLOOR or at.y > 80.0:
-		return false
-
-	if lot != null and lot.contains(at, 1.0):
-		return at.y > -3.0 and at.y < 40.0
-
-	if land == null or not land.on_land(at):
-		return false
-
-	for id: StringName in gates:
-		if (gates[id] as DdGate).beyond(at):
-			return false
-
-	return true
+	return GSSimDeliveryTick.walkable(self, at)
 
 
 ## Whether [param driver] is in a truck off a road (driving round the world, or parked with

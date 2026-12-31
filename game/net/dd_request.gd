@@ -6,6 +6,7 @@ const DdEvents := preload("dd_events.gd")
 ## None is a per-tick intent: firing is a BUTTON because it must be ordered against movement; these happen once and must not be lost.
 
 const NAME := &"delivery.request"
+const _kind_limit := DdEvents.Ask.size()
 const KIND_BITS := 4
 const MAX_BODY := 2048
 
@@ -22,16 +23,6 @@ func _init(p_kind: int = 0, p_body: PackedByteArray = PackedByteArray()) -> void
 
 func _type_name() -> StringName:
 	return NAME
-
-
-func _write(writer: GSNetWriter) -> void:
-	writer.write_uint(kind, KIND_BITS)
-	writer.write_bytes(body)
-
-
-func _read(reader: GSNetReader) -> void:
-	kind = reader.read_uint(KIND_BITS)
-	body = reader.read_bytes(MAX_BODY)
 
 
 func _validate() -> GSResult:

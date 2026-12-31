@@ -66,20 +66,11 @@ const MAX_TEXT := 131072
 
 
 static func write_json(data: Variant) -> PackedByteArray:
-	var writer := GSNetWriter.new()
-	writer.write_string(JSON.stringify(data), MAX_TEXT)
-	return writer.to_bytes()
+	return GSSimDeliveryTick.write_json(data)
 
 
-## The body as a Dictionary, or {} for anything that is not one.
 static func read_json(reader: GSNetReader) -> Dictionary:
-	var text := reader.read_string(MAX_TEXT)
-
-	if not reader.ok():
-		return {}
-
-	var parsed: Variant = JSON.parse_string(text)
-	return parsed if parsed is Dictionary else {}
+	return GSSimDeliveryTick.read_json(reader)
 
 
 ## A driving command as four bytes: throttle and steer signed, brake, handbrake.
