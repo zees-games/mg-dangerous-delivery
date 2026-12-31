@@ -556,7 +556,7 @@ func start_trip(key: StringName, route_id: StringName) -> GSResult:
 	trip.base_pay = float(doc["pay"])
 	trip.truck_pay = float(trucks.get_truck(truck_id).get("pay", 1.0))
 	trip.stages = (routes[route_id] as DdRoute).stages()
-	trip.reset_to_start(config.start_hold_seconds)
+	reset_trip(trip, config.start_hold_seconds)
 	driver.trip = trip
 	driver.on_foot = false
 
@@ -648,26 +648,7 @@ func end_trip(key: StringName) -> void:
 ## the start of [param route_id]'s course, or the one last picked: the truck at its gate, as
 ## SET OFF puts it. [method back_to_lot] is the other way.
 func restart(key: StringName, route_id: StringName = &"") -> GSResult:
-	var driver: Driver = drivers.get(key, null)
-
-	if driver == null:
-		return GSResult.fail(GSError.CODE_STATE, "Nobody by that key.")
-
-	if not config.allow_restart:
-		return GSResult.fail(GSError.CODE_FORBIDDEN, "This server does not allow restarting a trip.")
-
-	if not driver.on_road():
-		var course := route_id if route_id != &"" else driver.picked_route
-
-		if course == &"" or not gates.has(course):
-			return GSResult.fail(GSError.CODE_STATE, "Pick a course in the lot first.")
-
-		return _to_course_start(driver, course)
-
-	var trip: DdTrip = driver.trip
-	trip.reset_to_start(config.start_hold_seconds)
-	_put_at(driver, 0)
-	return GSResult.success(null)
+	return restart_course(key, route_id)
 
 
 ## [param driver] off a road put at the start of [param route_id]'s course: in the lot as SET
@@ -697,59 +678,6 @@ func back_to_lot(key: StringName) -> GSResult:
 
 	end_trip(key)
 	return GSResult.success(null)
-
-
-## Skips to the next checkpoint, at the cost the configuration sets.
-func skip(key: StringName) -> GSResult:
-	var driver: Driver = drivers.get(key, null)
-
-	if driver == null or not driver.on_road():
-		return GSResult.fail(GSError.CODE_STATE, "You are not on a road.")
-
-	if not config.allow_skip:
-		return GSResult.fail(GSError.CODE_FORBIDDEN, "This server does not allow skipping.")
-
-	var trip: DdTrip = driver.trip
-
-	if trip.stage >= trip.stages - 1:
-		return GSResult.fail(GSError.CODE_STATE, "This is the last stage.")
-
-	trip.stage += 1
-	trip.skips += 1
-	trip.state = DdTrip.State.DRIVING
-	_put_at(driver, trip.stage)
-	stage_reached.emit(key, trip.stage)
-	return GSResult.success(trip.stage)
-
-
-## Back to the last checkpoint by choice. Costs what a fall costs: otherwise a player about
-## to go over would press it and lose nothing.
-func respawn(key: StringName) -> GSResult:
-	var driver: Driver = drivers.get(key, null)
-
-	if driver == null or not driver.on_road():
-		return GSResult.fail(GSError.CODE_STATE, "You are not on a road.")
-
-	_fall(driver, "respawn")
-	return GSResult.success(null)
-
-
-func set_solo(key: StringName, on: bool) -> GSResult:
-	var driver: Driver = drivers.get(key, null)
-
-	if driver == null:
-		return GSResult.fail(GSError.CODE_STATE, "Nobody by that key.")
-
-	if on and not config.allow_solo:
-		return GSResult.fail(GSError.CODE_FORBIDDEN, "This server does not allow solo.")
-
-	if driver.solo == on:
-		return GSResult.success(on)
-
-	driver.solo = on
-	_refresh_exceptions()
-	solo_changed.emit(key, on)
-	return GSResult.success(on)
 
 
 func set_command(key: StringName, command: GSVehicleCommand) -> void:
@@ -1147,20 +1075,6 @@ func walkable(at: Vector3) -> bool:
 	return true
 
 
-## Whether [param key] is in the lot, on foot or at the wheel: where trucks are bought and
-## upgraded (`DdBridgeActs`).
-func in_lot(key: StringName) -> bool:
-	var driver: Driver = drivers.get(key, null)
-
-	if driver == null or lot == null:
-		return false
-
-	if driver.on_foot:
-		return lot.contains(driver.walk_at, 2.0)
-
-	return driver.truck != null and driver.trip == null and lot.contains((driver.truck as Node3D).global_position, 2.0)
-
-
 ## Whether [param driver] is in a truck off a road (driving round the world, or parked with
 ## nobody in it when [member Driver.on_foot]).
 static func roaming(driver: Driver) -> bool:
@@ -1174,37 +1088,7 @@ func use_choice(key: StringName, owns: Callable, money: int, at: Vector3 = Vecto
 
 ## The use key: whatever [method use_choice] says it does here, done.
 func use(key: StringName) -> GSResult:
-	var choice := _account_choice(key)
-
-	match str(choice["action"]):
-		"accept":
-			return accept(key)
-		"get_in":
-			return get_in(key)
-		"get_out":
-			return get_out(key)
-		"drive":
-			return drive_off(key, StringName(str(choice["truck"])))
-		"buy_truck":
-			return buy_truck(key, StringName(str(choice["truck"])))
-
-	return GSResult.fail(GSError.CODE_STATE, str(choice.get("text", "")) if str(choice.get("text", "")) != "" else "Nothing to use here.")
-
-
-## The delivery at the gate [param key]'s truck is at, accepted: the route's own loaded truck
-## (and trailer) on its start line past the barrier, which is the trip as it always began.
-func accept(key: StringName) -> GSResult:
-	var driver: Driver = drivers.get(key, null)
-
-	if driver == null or driver.on_foot or not roaming(driver):
-		return GSResult.fail(GSError.CODE_STATE, "Drive up to a route's gate first.")
-
-	var gate := gate_at((driver.truck as Node3D).global_position)
-
-	if gate == null:
-		return GSResult.fail(GSError.CODE_STATE, "Drive up to a route's gate first.")
-
-	return start_trip(key, gate.route_id)
+	return use_action(key)
 
 
 ## SET OFF on the lot's panel: [param key]'s truck put on [param route_id]'s road, facing its

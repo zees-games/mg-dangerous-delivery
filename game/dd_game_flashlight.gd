@@ -25,18 +25,3 @@ func _start_flashlight(driver: Driver) -> void:
 	if driver.flashlight != on:
 		driver.flashlight = on
 		flashlight_changed.emit(driver.key, on)
-
-
-## A person switches their light, on foot or at the wheel. Refused for a stand-in and where the mountain or the config disallows it. Server side.
-func toggle_flashlight(key: StringName) -> GSResult:
-	var driver: Driver = drivers.get(key, null)
-
-	if driver == null or driver.is_bot:
-		return GSResult.fail(GSError.CODE_STATE, "Nobody by that key.")
-
-	if not GSFlashlightRules.allowed_on(flashlight_conf(), String(mountain_id)):
-		return GSResult.fail(GSError.CODE_FORBIDDEN, "No flashlight on this mountain.")
-
-	driver.flashlight = not driver.flashlight
-	flashlight_changed.emit(key, driver.flashlight)
-	return GSResult.success(driver.flashlight)

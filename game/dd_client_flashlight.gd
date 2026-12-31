@@ -23,19 +23,6 @@ func _flash_own_eye() -> bool:
 var _sees_scripted: bool = false
 
 
-## An action asked of the world (the client's own, `dd_client.gd`).
-func _act(_action: String, _args: Dictionary = {}) -> void:
-	pass
-
-
-## The key: through the light when the camera is the eye (its click and its optimistic state), else straight to the server.
-func _flash_pressed() -> void:
-	if _flash_own_eye() and flash != null:
-		var _asked := flash.toggle()
-	else:
-		_on_flash_switch(true)
-
-
 ## The sound manager the flashlight clicks play through, or null before audio is up.
 func _flash_audio_ref() -> GSNodeRef:
 	if audio == null or audio.manager == null or not audio.manager.is_inside_tree():
@@ -73,9 +60,3 @@ func _make_flashlights() -> void:
 		flash_crowd.config = game.flashlight_conf()
 		flash_crowd.audio = _flash_audio_ref()
 		add_child(flash_crowd)
-
-
-## Our own switch: shown at once, asked of the server (or done here, offline).
-func _on_flash_switch(_want: bool) -> void:
-	_flash_msec = Time.get_ticks_msec()
-	_act("flashlight")

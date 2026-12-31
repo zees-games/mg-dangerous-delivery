@@ -365,56 +365,7 @@ func _say_ready() -> void:
 
 
 func _act(action: String, args: Dictionary = {}) -> void:
-	# G or Escape: on foot it is the lot's panel, opened and closed here; from a road it is the
-	# way back to the lot, which the world decides.
-	if action == "garage" and not _on_road():
-		_show_garage(not garage.visible)
-		return
-
-	# DRIVE on the panel: the truck is brought round and they are at its wheel, so the panel goes.
-	if action == "drive" or (action in ["restart", "lot"] and garage.visible):
-		_show_garage(false)
-
-	# T off a road: restart at the course the lot's panel has picked.
-	if action == "restart" and not args.has("route") and not _on_road():
-		args = {"route": String(garage.picked_route())}
-
-	if not _offline:
-		if bridge != null:
-			bridge.ask_act(action, args)
-
-		return
-
-	var body := args.duplicate()
-	body["action"] = action
-	var done: GSResult = DdNetBridge.DdBridgeActs.run(game, local_key, body)
-
-	if action == "restart" and done.ok and _driver() != null and _driver().trip == null and walker != null:
-		# From the lot: set at the course's gate in a truck, as SET OFF does.
-		walker.visible = false
-
-	if action == "start" and done.ok:
-		_show_garage(false)
-
-		if walker != null:
-			walker.visible = false
-
-		if autopilot and _driver() != null and _driver().trip != null:
-			var me := _driver()
-			me.assisted = true
-			me.autopilot = GSVehicleDriver.new()
-			me.autopilot.target_speed = 10.0
-			me.autopilot.set_route(game._global_points(me.trip.route_id, 4.0))
-
-	if not done.ok:
-		if garage.visible:
-			garage.notice(done.error.message)
-		else:
-			_say_refusal(done)
-	else:
-		garage.notice("")
-
-	_refresh_garage()
+	client_action(action, args)
 
 
 func _refresh_garage() -> void:
@@ -422,26 +373,6 @@ func _refresh_garage() -> void:
 		garage.refresh(game.garage_view(local_key))
 	elif bridge != null and not bridge.garage_view.is_empty():
 		garage.refresh(bridge.garage_view)
-
-
-func _show_garage(on: bool) -> void:
-	garage.visible = on
-	hud.visible = not on
-	_apply_pointer()
-
-	if on:
-		_frame_garage_camera()
-
-
-func _frame_garage_camera() -> void:
-	if game == null or game.route_order.is_empty():
-		return
-
-	var road: DdRoute = game.routes[game.route_order[0]]
-	var at := road.transform_at(0.0, 0.0)
-	at.origin += road.position
-	camera.global_position = at.origin + at.basis * Vector3(16.0, 9.0, 18.0)
-	camera.look_at(at.origin + at.basis * Vector3(0.0, 1.0, -30.0))
 
 
 ## The player's settings, bound to the camera; the lot's SETTINGS button and O open them.

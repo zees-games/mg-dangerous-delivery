@@ -74,28 +74,6 @@ var last_velocity: Vector3 = Vector3.ZERO
 var accel: Vector3 = Vector3.ZERO
 
 
-func reset_to_start(hold_seconds: float) -> void:
-	state = State.HOLD
-	wait = hold_seconds
-	stage = 0
-	distance = 0.0
-	furthest = 0.0
-	hint = 0
-	cargo = 1.0
-	falls = 0
-	skips = 0
-	boulders = 0
-	flipped_for = 0.0
-	wreck_for = 0.0
-	hung_for = 0.0
-	seconds = 0.0
-	met = {}
-	chaos_units = 0.0
-	paid = 0
-	last_velocity = Vector3.ZERO
-	accel = Vector3.ZERO
-
-
 ## Counts the weather in [param zone] once. Returns whether it was new.
 func meet(zone: String, weather: Dictionary, snow_chaos: float, rain_chaos: float, wind_chaos: float, storm_chaos: float = 0.0, fog_chaos: float = 0.0) -> bool:
 	if not GSSim.has(&"delivery_tick"):
