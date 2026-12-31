@@ -474,12 +474,7 @@ func _add_wheel(spot: Vector3, scale_f: float, tunables: GSVehicleTunables) -> v
 
 ## Sets the grip the road gives, 1 for dry; re-applied onto the wheels only when it changes.
 func set_grip(value: float) -> void:
-	if is_equal_approx(value, grip) or chassis == null:
-		return
-
-	grip = value
-	chassis.tunables.friction_slip = base_friction * grip
-	chassis._apply_wheel_tunables()
+	GSSimDeliveryTick.truck_grip(self, value)
 
 
 func drive(command: GSVehicleCommand, delta: float) -> void:
