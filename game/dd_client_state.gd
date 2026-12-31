@@ -60,6 +60,8 @@ var garage: DdGarage = null
 var camera: Camera3D = null
 var camera_mode: CameraMode = CameraMode.CHASE
 var command := GSVehicleCommand.new()
+var _command_type: Script = GSVehicleCommand
+var _intent_type: Script = GSPlayerIntent
 
 ## gs-fx's shader weather, one node per kind, round the camera (a mountain's worth of
 ## particles is a browser's whole frame); see [method _build_weather].

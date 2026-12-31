@@ -721,90 +721,12 @@ func _say_refusal(result: GSResult) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	var me := _driver()
-	command = _sample(me)
-	_walk(me, delta)
-
-	if _offline:
-		if not _covered() and me != null and me.truck != null and not me.on_foot and not garage.visible and not me.assisted:
-			game.set_command(local_key, command)
-
-		return
-
-	if net == null or not net.is_running() or bridge == null:
-		return
-
-	# Not after the link has started closing: an input sent then is a WebSocket write on a closed
-	# socket, which the engine reports as an ERROR at the end of an otherwise clean disconnect.
-	if link != null and link.has_method("is_playing") and not bool(link.call("is_playing")):
-		return
-
-	var ticks := net.clock.advance(delta)
-
-	# The clock has advanced; only what is sent waits, so the server sees an idle body until the cover lifts.
-	if _covered():
-		return
-
-	bridge.walk_report = [walker.global_position, walker.facing()] if walker != null and me != null and me.on_foot and walker.visible else []
-
-	for i in range(ticks):
-		if net.clock.is_synced():
-			bridge.client_tick(net.clock.input_tick() - (ticks - 1 - i), command)
+	GSSimDeliveryTick.client_input(self, delta)
 
 
-## What the keys say, as a command. Idle in the garage, so a truck is not driven from a menu.
-func _sample(me: DdGame.Driver) -> GSVehicleCommand:
-	if _covered():
-		var held := GSVehicleCommand.new()
-		held.brake = 1.0
-		return held
-
-	if command_override != null:
-		return command_override
-
-	var out := GSVehicleCommand.new()
-
-	# Typing is not driving: W in a chat line must not floor the throttle.
-	if me == null or me.truck == null or me.on_foot or garage.visible or (chat != null and chat.is_typing()):
-		out.brake = 1.0
-		return out
-
-	var forward := Input.get_action_strength("ui_up") + _held(DdBindings.THROTTLE, KEY_W) + _tv(DdTouch.GAS)
-	var back := Input.get_action_strength("ui_down") + _held(DdBindings.BRAKE, KEY_S) + _tv(DdTouch.BRAKE)
-	var left := Input.get_action_strength("ui_left") + _held(DdBindings.LEFT, KEY_A) + _tv(DdTouch.LEFT)
-	var right := Input.get_action_strength("ui_right") + _held(DdBindings.RIGHT, KEY_D) + _tv(DdTouch.RIGHT)
-	var speed := _speed_of(me)
-
-	# One key for slowing down and reversing, which is how every driving game does it: brake
-	# while still rolling forward, reverse once stopped.
-	if back > 0.0 and speed > 0.8:
-		out.brake = clampf(back, 0.0, 1.0)
-	else:
-		out.throttle = clampf(forward, 0.0, 1.0) - clampf(back, 0.0, 1.0)
-
-	out.steer = clampf(right - left, -1.0, 1.0)
-	out.handbrake = _held(DdBindings.HANDBRAKE, KEY_SPACE) + _tv(DdTouch.HAND) > 0.0
-	return out
-
-
-## 1 while [param action] is held, as bound ([DdBindings]); the default key where nothing has
-## put the action on the InputMap (a suite with no settings).
-static func _held(action: StringName, fallback: Key) -> float:
-	if InputMap.has_action(action):
-		return 1.0 if Input.is_action_pressed(action) else 0.0
-	return 1.0 if Input.is_key_pressed(fallback) else 0.0
-
-
-## Forward speed: the body's own offline, the replicated one on a mirror (a frozen body has none).
+## Forward speed: the body's own offline, the replicated one on a mirror.
 func _speed_of(me: DdGame.Driver) -> float:
-	if me == null or me.truck == null:
-		return 0.0
-
-	if _offline:
-		return (me.truck as DdTruck).forward_speed()
-
-	var behaviour := me.truck.get_node_or_null("Net") as DdTruckNet
-	return behaviour.speed_ms() if behaviour != null else 0.0
+	return GSSimDeliveryTick.driver_speed(self, me)
 
 
 const _NO_SKY: Dictionary[String, Variant] = {}
@@ -1048,65 +970,6 @@ func _place_walker(where: Transform3D) -> void:  # hot-script: wiring once per w
 ## One tick on foot: the keys and the mouse into an intent, the walker moved, and the place
 ## reported (offline straight to the world; connected, [member bridge]'s walk report goes with
 ## the next input).
-func _walk(me: DdGame.Driver, delta: float) -> void:
-	if walker == null:
-		return
-
-	var walking := me != null and me.on_foot and not _on_road()
-	walker.visible = walking
-	walker.process_mode = Node.PROCESS_MODE_INHERIT if walking else Node.PROCESS_MODE_DISABLED
-
-	if not walking:
-		return
-
-	# Covered, the walker still falls and lands (an idle intent) but no key reaches it, and it
-	# is not reported: the lot's spot is the server's to hold until the picture lifts.
-	if _covered():
-		_mouse = Vector2.ZERO
-		_wheel_jump = false
-		walker.step(GSPlayerIntent.new(), delta)
-		return
-
-	walker.step(_sample_walk(), delta)
-
-	if _offline:
-		var _accepted := game.walk(local_key, walker.global_position, walker.facing())
-
-
-## What the keys and the mouse say on foot: the driving rows as directions (W ahead, S back, A
-## and D sideways), the handbrake's key to jump and the run key to run. Idle under the panel, a
-## menu or a chat line.
-func _sample_walk() -> GSPlayerIntent:
-	if walk_override != null:
-		return walk_override.copy_intent()
-
-	var intent := GSPlayerIntent.new()
-	var menu_open := settings != null and settings.menu != null and settings.menu.any_open()
-
-	if garage.visible or menu_open or (chat != null and chat.is_typing()):
-		_mouse = Vector2.ZERO
-		_wheel_jump = false
-		return intent
-
-	var forward := _held(DdBindings.THROTTLE, KEY_W) + Input.get_action_strength("ui_up") + _tv(DdTouch.GAS)
-	var back := _held(DdBindings.BRAKE, KEY_S) + Input.get_action_strength("ui_down") + _tv(DdTouch.BRAKE)
-	var left := _held(DdBindings.LEFT, KEY_A) + Input.get_action_strength("ui_left") + _tv(DdTouch.LEFT)
-	var right := _held(DdBindings.RIGHT, KEY_D) + Input.get_action_strength("ui_right") + _tv(DdTouch.RIGHT)
-	intent.move = Vector2(clampf(right - left, -1.0, 1.0), clampf(forward - back, -1.0, 1.0))
-
-	if _held(DdBindings.HANDBRAKE, KEY_SPACE) > 0.0 or _wheel_jump or _tv(DdTouch.JUMP) > 0.0:
-		intent.buttons |= GSPlayerIntent.Btn.JUMP
-
-	_wheel_jump = false
-
-	if _held(DdBindings.RUN, KEY_SHIFT) > 0.0:
-		intent.buttons |= GSPlayerIntent.Btn.SPRINT
-
-	intent.look = _mouse * MOUSE_SENSITIVITY
-	_mouse = Vector2.ZERO
-	return intent
-
-
 ## The strip's words off a road: the lot, or the open road, wherever this player is.
 func _where_on_foot() -> String:
 	var me := _driver()

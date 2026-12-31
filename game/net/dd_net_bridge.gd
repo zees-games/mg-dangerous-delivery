@@ -584,16 +584,7 @@ func _forget(body: Node) -> void:
 
 
 func server_tick(tick: int) -> void:
-	_tick = tick
-	game.step(net.clock.tick_duration() if net != null else 1.0 / 60.0)
-
-	if net != null:
-		DdMirror.pull_all(_entities, _toy_nets)
-		net.server_tick(tick)
-
-	if tick % TRIP_EVERY == 0 and game._native_tick != null:
-		for key: StringName in game._native_tick.trips_due(game.drivers, _peer_of_key):
-			_send_trip(key)
+	GSSimDeliveryTick.server_tick(self, tick)
 
 
 ## The forced weather, to everybody: an operator's `dd_weather`.
@@ -768,24 +759,7 @@ func _ask(kind: int, data: Dictionary) -> void:
 
 ## Once a tick on a connected client: what is pressed, with the latest snapshot acknowledged.
 func client_tick(tick: int, command: GSVehicleCommand) -> void:
-	if net == null or net.is_server or game == null:
-		return
-
-	_tick = tick
-	game.tick = tick
-	# Nothing is predicted, but the tick still goes through the predictor: it flushes the reconcile and
-	# remembers the tick, so a snapshot can match it (skip_matching_replays).
-	net.predict_tick(tick)
-	game.step(net.clock.tick_duration())
-
-	if link != null and command != null and local_key != &"":
-		var payload := net.encode_ack()
-		payload.append_array(DdEvents.write_drive(command))
-		var walk := GSNetWriter.new()
-		var on_foot := walk_report.size() == 2
-		DdEvents.write_walk(walk, on_foot, walk_report[0] if on_foot else Vector3.ZERO, float(walk_report[1]) if on_foot else 0.0)
-		payload.append_array(walk.to_bytes())
-		link.send_input(payload)
+	GSSimDeliveryTick.client_tick(self, tick, command)
 
 
 func _on_event(message: GSNetMessage) -> void:

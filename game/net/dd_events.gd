@@ -84,12 +84,7 @@ static func read_json(reader: GSNetReader) -> Dictionary:
 
 ## A driving command as four bytes: throttle and steer signed, brake, handbrake.
 static func write_drive(command: GSVehicleCommand) -> PackedByteArray:
-	var writer := GSNetWriter.new()
-	writer.write_int(int(round(clampf(command.throttle, -1.0, 1.0) * 127.0)), 8)
-	writer.write_int(int(round(clampf(command.steer, -1.0, 1.0) * 127.0)), 8)
-	writer.write_uint(int(round(clampf(command.brake, 0.0, 1.0) * 255.0)), 8)
-	writer.write_bool(command.handbrake)
-	return writer.to_bytes()
+	return GSSimDeliveryTick.write_drive(command)
 
 
 ## Where the owner's walker got to, after the drive in the same packet: a bit for whether they
