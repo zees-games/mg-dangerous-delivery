@@ -318,43 +318,7 @@ func _build_netcode() -> GSResult:
 
 ## Turns what the server sends into the lot's panel, the HUD and the camera.
 func _wire_bridge() -> void:
-	bridge.hello_received.connect(func(key: StringName) -> void:
-		local_key = key
-		_frame_garage_camera())
-	# The server put this player on foot somewhere: a spawn, out of a truck, a refused step.
-	bridge.placed.connect(func(where: Transform3D) -> void: _place_walker(where))
-	# The players voted another mountain: the roads were rebuilt under the camera, and the
-	# trip (if any) already ended, so the lot is framed on the new first route.
-	bridge.mountain_received.connect(func(_id: StringName, name_text: String) -> void:
-		_frame_garage_camera()
-
-		if garage.visible:
-			garage.notice("The mountain is %s now." % name_text))
-	bridge.garage_received.connect(func(view: Dictionary) -> void:
-		hud.show_money(int(view.get("money", 0)))
-		garage.refresh(view))
-	bridge.trip_received.connect(func(view: Dictionary) -> void:
-		var on_road := bool(view.get("on_road", false))
-
-		# On the road the panel goes; off it, the player is on foot (a PLACE) and opens it when
-		# they want it.
-		if on_road and garage.visible:
-			_show_garage(false)
-
-		hud.show_solo(bool(view.get("solo", false))))
-	# Refusals and achievements are also kept in the chat box, where a player can read them back.
-	bridge.notice_received.connect(func(text: String) -> void:
-		if chat != null:
-			chat.notice(text))
-	bridge.said.connect(func(text: String, tone: String) -> void:
-		if tone == "money" and audio != null:
-			var _heard := audio.delivered()
-		var colour: Color = {"good": Color(1.0, 0.85, 0.3), "bad": Color(1.0, 0.4, 0.35), "money": Color(0.55, 0.95, 0.5)}.get(tone, Color(1.0, 0.7, 0.4))
-
-		if garage.visible:
-			garage.notice(text)
-		else:
-			hud.say(text, 3.0, colour))
+	wire_client()
 
 
 func _say_ready() -> void:
