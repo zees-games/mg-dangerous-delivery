@@ -1569,44 +1569,13 @@ func can_be_harmed(driver_key: StringName) -> bool:
 
 
 func _deliver(driver: Driver) -> void:
-	var trip: DdTrip = driver.trip
-	trip.state = DdTrip.State.DELIVERED
-	trip.paid = trip.pay_now(config)
-	var road: DdRoute = routes[trip.route_id]
-	bank.note_delivery(driver.key, trip.route_id, trip.paid, road.length(), trip.falls)
-	delivered.emit(driver.key, trip.route_id, trip.paid)
-	GSLog.info(CHANNEL, "a delivery", {
-		"driver": driver.name, "route": String(trip.route_id), "paid": trip.paid,
-		"cargo": "%.0f%%" % (trip.cargo * 100.0), "falls": trip.falls, "seconds": "%.0f" % trip.seconds})
+	GSSimDeliveryTick.deliver_trip(self, driver)
 
 
 ## Puts a driver's truck on the checkpoint for [param stage] (0: the start), stopped, and
 ## lets it pass through other trucks for `ghost_seconds`.
 func _put_at(driver: Driver, stage: int) -> void:
-	var trip: DdTrip = driver.trip
-	var road: DdRoute = routes[trip.route_id]
-	var d := road.checkpoint_distance(stage)
-	# A couple of centimetres over its ride height, so it settles rather than drops.
-	var at := road.transform_at(d, (driver.truck as DdTruck).ride_height() + 0.02)
-	at.origin += road.position
-	(driver.truck as DdTruck).place(at)
-
-	if driver.trailer != null and is_instance_valid(driver.trailer):
-		(driver.trailer as DdTrailer).rehitch(driver.truck as DdTruck)
-	trip.distance = d
-	trip.furthest = maxf(trip.furthest, d)
-	trip.hint = road.index_at_distance(d)
-	trip.last_velocity = Vector3.ZERO
-	# Held on the brakes for a moment: put down on a steep snowy grade and driven at once, a
-	# loaded Semi rolled back before its tyres had settled onto the road and went over.
-	if trip.state != DdTrip.State.HOLD:
-		trip.state = DdTrip.State.HOLD
-		trip.wait = SETTLE_SECONDS
-	driver.ghost_until = _now + config.ghost_seconds
-	_refresh_exceptions()
-
-	if driver.autopilot != null:
-		driver.autopilot.set_route(_global_points(trip.route_id, d))
+	GSSimDeliveryTick.place_trip(self, driver, stage)
 
 
 func _remove_truck(driver: Driver) -> void:
@@ -1652,32 +1621,7 @@ func reload_catalogues() -> GSResult:
 ## Which trucks pass through which: none for a solo truck, none while one is a ghost, and
 ## none at all when the server turned truck collisions off.
 func _refresh_exceptions() -> void:
-	var on_road: Array[Driver] = []
-
-	for key: StringName in drivers:
-		var driver: Driver = drivers[key]
-
-		if driver.truck != null and is_instance_valid(driver.truck):
-			on_road.append(driver)
-
-	for i in on_road.size():
-		for j in range(i + 1, on_road.size()):
-			var a := on_road[i]
-			var b := on_road[j]
-			var collide := may_collide(a, b)
-
-			# Every body of one against every body of the other: a trailer is a truck too.
-			for ba: Node in [a.truck, a.trailer]:
-				for bb: Node in [b.truck, b.trailer]:
-					if ba == null or bb == null or not is_instance_valid(ba) or not is_instance_valid(bb):
-						continue
-
-					if collide:
-						(ba as PhysicsBody3D).remove_collision_exception_with(bb)
-						(bb as PhysicsBody3D).remove_collision_exception_with(ba)
-					else:
-						(ba as PhysicsBody3D).add_collision_exception_with(bb)
-						(bb as PhysicsBody3D).add_collision_exception_with(ba)
+	GSSimDeliveryTick.collision_exceptions(self)
 
 
 func may_collide(a: Driver, b: Driver) -> bool:
@@ -1810,63 +1754,7 @@ func truck_speed(driver: Driver) -> float:
 ## A rock off the cliff at a site, thrown across the road so it arrives about when the truck
 ## that set it off does. Every trip near it counts it as chaos.
 func _drop_boulder(route_id: StringName, road: DdRoute, site: Dictionary, lead_seconds: float) -> void:
-	var d := float(site["d"])
-	var side := float(site["side"])
-	var i := road.index_at_distance(d)
-	var across := DdRoute.right_of(road.yaws[i]) * -side
-	var width := road.width_at(d)
-	# Over the top of the cliff where there is one: the first version started rock 9 m up and
-	# 3 m behind a 16 m face, and the cliff caught every boulder it was meant to drop.
-	var wall := str(road.segment_at(d)["wall"])
-	var cliff := wall == "both" or (wall == "left" and side < 0.0) or (wall == "right" and side > 0.0)
-	var up := DdRoute.WALL_HEIGHT + config.boulder_radius + 1.0 if cliff else 7.0
-	var at := road.points[i] + road.position - across * (width * 0.5 + 2.0) + Vector3(0.0, up, 0.0)
-
-	var body := RigidBody3D.new()
-	body.name = "Boulder"
-	body.mass = config.boulder_mass
-	body.continuous_cd = true
-	var shape := SphereShape3D.new()
-	shape.radius = config.boulder_radius
-	var collider := CollisionShape3D.new()
-	collider.shape = shape
-	body.add_child(collider)
-
-	if draws:
-		var mesh := MeshInstance3D.new()
-		var sphere := SphereMesh.new()
-		sphere.radius = config.boulder_radius
-		sphere.height = config.boulder_radius * 2.0
-		sphere.radial_segments = 10
-		sphere.rings = 6
-		mesh.mesh = sphere
-		var material := StandardMaterial3D.new()
-		material.albedo_color = Color(0.45, 0.4, 0.36)
-		mesh.material_override = material
-		body.add_child(mesh)
-
-	add_child(body)
-	body.global_position = at
-	# Across, with enough time in the air that it lands on the road near when the truck does.
-	body.linear_velocity = across * config.boulder_speed * clampf(2.5 / maxf(lead_seconds, 0.5), 0.6, 1.4)
-	boulders[body] = {"route": route_id, "born": _now, "floor": road.position.y + road.lowest_point() - 80.0}
-	boulder_made.emit(body)
-
-	for k: StringName in drivers:
-		var driver: Driver = drivers[k]
-
-		if driver.on_road() and (driver.trip as DdTrip).route_id == route_id \
-				and absf((driver.trip as DdTrip).distance - d) < 90.0:
-			var trip: DdTrip = driver.trip
-			trip.boulders += 1
-
-			# Once per stretch of cliff per trip: a driver who kept falling back past the same
-			# site would otherwise be paid more for every fall.
-			if not trip.met.has("rock|%d" % int(site.get("index", 0))):
-				trip.met["rock|%d" % int(site.get("index", 0))] = true
-				trip.chaos_units += config.boulder_chaos
-
-	boulder_dropped.emit(route_id, at)
+	GSSimDeliveryTick.drop_boulder(self, route_id, road, site, lead_seconds)
 
 
 func describe() -> Dictionary:

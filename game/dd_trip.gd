@@ -108,20 +108,7 @@ func meet(zone: String, weather: Dictionary, snow_chaos: float, rain_chaos: floa
 ## What delivering now pays, from the configuration's numbers. Pure arithmetic over the trip,
 ## so the HUD can show what is on offer before it is earned.
 func pay_now(config: Object) -> int:
-	var amount := base_pay
-	amount *= 1.0 + float(config.get("level_pay_step")) * float(level - 1)
-	amount *= truck_pay
-	amount *= cargo_pay
-	amount *= 1.0 + float(config.get("chaos_pay")) * chaos_units
-
-	if bool(config.get("cargo_condition_pays")):
-		amount *= maxf(cargo, float(config.get("minimum_pay_fraction")))
-
-	if falls == 0 and skips == 0:
-		amount *= 1.0 + float(config.get("clean_run_bonus"))
-
-	amount *= maxf(1.0 - float(config.get("skip_cost_fraction")) * float(skips), 0.0)
-	return int(round(amount))
+	return GSSimDeliveryTick.pay_now(self, config)
 
 
 func is_driving() -> bool:

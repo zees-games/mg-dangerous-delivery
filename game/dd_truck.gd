@@ -506,18 +506,7 @@ func is_flipped() -> bool:
 
 ## Put down at [param where], stopped.
 func place(where: Transform3D) -> void:
-	global_transform = where
-	linear_velocity = Vector3.ZERO
-	angular_velocity = Vector3.ZERO
-	PhysicsServer3D.body_set_state(get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM, where)
-	PhysicsServer3D.body_set_state(get_rid(), PhysicsServer3D.BODY_STATE_LINEAR_VELOCITY, Vector3.ZERO)
-	PhysicsServer3D.body_set_state(get_rid(), PhysicsServer3D.BODY_STATE_ANGULAR_VELOCITY, Vector3.ZERO)
-	_make_slosh()
-
-	if chassis is DdDrivetrain:
-		(chassis as DdDrivetrain).reset()
-
-	repair()
+	GSSimDeliveryTick.place_truck(self, where)
 
 
 ## How far above the road this truck's origin is when it stands on its wheels at rest: the
