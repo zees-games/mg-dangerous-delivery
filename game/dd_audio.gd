@@ -89,6 +89,8 @@ var ambient: GSAmbienceDirector = null
 ## meta on the lot's slab, a road, the land); anything that names none is the plain.
 var steps: GSAudioFootsteps = null
 
+## The road the bed was last chosen for; null before the first frame.
+var bed_route: Variant = null
 var _was_braking := false
 ## 0 at the wheel, 1 on foot, eased: how much of [constant FOOT_BED_DB] the bed has.
 var _foot := 0.0

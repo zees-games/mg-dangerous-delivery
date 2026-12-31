@@ -526,14 +526,6 @@ func _wire_map(world: DdGame) -> void:
 var _bot_pool: Array = GSBotNames.POOL
 var _bot_fallback: Array = GSBotNames.POOL
 
-## A name for a stand-in from gs-bot's pool that nobody on the mountain has, so the board
-## and the feed read like people ("Hauler 2" read like a placeholder in the first play test).
-static func _bot_name(world: DdGame) -> String:
-	var taken: Array = []
-	for key: StringName in world.drivers:
-		taken.append((world.drivers[key] as DdGame.Driver).name)
-	return GSBotNames.pick(taken, world.drivers.size())
-
 
 func _on_say_requested(peer_id: int, channel_id: StringName, text: String) -> void:
 	if services == null:

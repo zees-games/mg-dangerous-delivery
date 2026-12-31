@@ -494,7 +494,6 @@ game/net/dd_event.gd
 game/net/dd_events.gd
 game/net/dd_net_bridge.gd
 game/net/dd_net_bridge_base.gd
-game/net/dd_net_bridge_trailer.gd
 game/net/dd_net_link.gd
 game/net/dd_request.gd
 game/net/dd_toy_net.gd

@@ -245,14 +245,11 @@ func _on_rock(_route_id: StringName, at: Vector3) -> void:
 		effects.shake_at(&"rock", at, ROCK_SHAKE_FALLOFF)
 
 
-## Sparks from a hub on the road, a few a second per truck rather than one a physics step.
-func _on_truck_scraping(key: StringName, at: Vector3, speed: float) -> void:
-	var now := Time.get_ticks_msec()
-
-	if effects == null or now - int(_spark_at.get(key, 0)) < SPARK_EVERY_MS:
+## Sparks from a hub on the road; gs-sim tells it a few times a second per body, not every physics step.
+func _on_truck_scraping(_key: StringName, at: Vector3, speed: float) -> void:
+	if effects == null:
 		return
 
-	_spark_at[key] = now
 	var _s := effects.spawn(&"sparks", Transform3D(Basis(), at), clampf(speed / 15.0, 0.5, 2.0))
 
 

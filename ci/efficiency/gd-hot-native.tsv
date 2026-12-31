@@ -316,7 +316,6 @@ game/dd_map_doc.gd::_normalise_shape::hot_gdscript	16
 game/dd_map_doc.gd::_point::hot_gdscript	10
 game/dd_map_doc.gd::fallback::hot_gdscript	1
 game/dd_map_doc.gd::normalise::hot_gdscript	43
-game/dd_module.gd::_bot_name::hot_gdscript	4
 game/dd_module.gd::_cloud_save_loaded::hot_gdscript	7
 game/dd_module.gd::_cloud_save_slot::hot_gdscript	1
 game/dd_module.gd::_cmd_bank::hot_gdscript	1
@@ -414,7 +413,6 @@ game/dd_route_base.gd::road_height_at::hot_gdscript	1
 game/dd_route_base.gd::road_native::hot_gdscript	3
 game/dd_route_base.gd::route_points::hot_gdscript	32
 game/dd_route_base.gd::segment_at::hot_gdscript	1
-game/dd_route_base.gd::stage_of::hot_gdscript	5
 game/dd_route_base.gd::stages::hot_gdscript	1
 game/dd_route_base.gd::step_traffic::hot_gdscript	8
 game/dd_route_base.gd::transform_at::hot_gdscript	3
@@ -568,12 +566,9 @@ game/net/dd_event.gd::fits::hot_gdscript	1
 game/net/dd_event.gd::reader::hot_gdscript	1
 game/net/dd_events.gd::ask_name::hot_gdscript	1
 game/net/dd_events.gd::kind_name::hot_gdscript	1
-game/net/dd_events.gd::read_drive::hot_gdscript	6
 game/net/dd_events.gd::read_json::hot_gdscript	5
-game/net/dd_events.gd::read_walk::hot_gdscript	5
 game/net/dd_events.gd::write_drive::hot_gdscript	6
 game/net/dd_events.gd::write_json::hot_gdscript	3
-game/net/dd_events.gd::write_walk::hot_gdscript	6
 game/net/dd_net_bridge.gd::_admit::hot_gdscript	36
 game/net/dd_net_bridge.gd::_apply_body::hot_gdscript	22
 game/net/dd_net_bridge.gd::_apply_body_gone::hot_gdscript	7
@@ -633,10 +628,6 @@ game/net/dd_net_bridge.gd::server_tick::hot_gdscript	8
 game/net/dd_net_bridge.gd::session_key::hot_gdscript	1
 game/net/dd_net_bridge.gd::toy_count::hot_gdscript	5
 game/net/dd_net_bridge.gd::trip_view_of::hot_gdscript	15
-game/net/dd_net_bridge_trailer.gd::_apply_trailer_state::hot_gdscript	5
-game/net/dd_net_bridge_trailer.gd::_trailer_state::hot_gdscript	8
-game/net/dd_net_bridge_trailer.gd::_vec3::hot_gdscript	3
-game/net/dd_net_bridge_trailer.gd::_vec3_map::hot_gdscript	6
 game/net/dd_net_bridge_who.gd::dress::hot_gdscript	10
 game/net/dd_net_bridge_who.gd::rename::hot_gdscript	7
 game/net/dd_net_bridge_who.gd::session_of_key::hot_gdscript	4

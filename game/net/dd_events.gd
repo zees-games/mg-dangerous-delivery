@@ -76,35 +76,3 @@ static func read_json(reader: GSNetReader) -> Dictionary:
 ## A driving command as four bytes: throttle and steer signed, brake, handbrake.
 static func write_drive(command: GSVehicleCommand) -> PackedByteArray:
 	return GSSimDeliveryTick.write_drive(command)
-
-
-## Where the owner's walker got to, after the drive in the same packet: a bit for whether they
-## are on foot, then the place as three floats and the facing in ten bits. Twenty-two bytes a
-## tick while walking, one bit while driving.
-static func write_walk(writer: GSNetWriter, on_foot: bool, at: Vector3, yaw: float) -> void:
-	writer.write_bool(on_foot)
-
-	if on_foot:
-		writer.write_float32(at.x)
-		writer.write_float32(at.y)
-		writer.write_float32(at.z)
-		writer.write_angle(rad_to_deg(yaw), 10)
-
-
-## [code]{"at": Vector3, "yaw": float}[/code], or {} for none (driving, or a short packet).
-static func read_walk(reader: GSNetReader) -> Dictionary:
-	if not reader.read_bool() or not reader.ok():
-		return {}
-
-	var at := Vector3(reader.read_float32(), reader.read_float32(), reader.read_float32())
-	var yaw := deg_to_rad(reader.read_angle(10))
-	return {"at": at, "yaw": yaw} if reader.ok() else {}
-
-
-static func read_drive(reader: GSNetReader) -> GSVehicleCommand:
-	var command := GSVehicleCommand.new()
-	command.throttle = float(reader.read_int(8)) / 127.0
-	command.steer = float(reader.read_int(8)) / 127.0
-	command.brake = float(reader.read_uint(8)) / 255.0
-	command.handbrake = reader.read_bool()
-	return command.sanitise() if reader.ok() else GSVehicleCommand.new()

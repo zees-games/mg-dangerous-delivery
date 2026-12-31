@@ -580,7 +580,7 @@ func _wire_damage(part: Node, damaged: Signal, on_damaged: Callable, key: String
 	if damaged.is_connected(on_damaged):
 		return
 	damaged.connect(on_damaged)
-	part.breakage.scraping.connect(func(_w: int, at: Vector3, speed: float) -> void: truck_scraping.emit(key, at, speed))
+	GSSimDeliveryTick.wire_scraping(part.breakage, self, key)
 
 
 func _make_truck(driver: Driver, truck_id: StringName, load_def: Dictionary, with_trailer: bool) -> GSResult:

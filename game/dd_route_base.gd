@@ -512,17 +512,6 @@ func width_at(d: float) -> float:
 	return float(segment_at(d)["width"])
 
 
-## How many checkpoints lie at or before [param d].
-func stage_of(d: float) -> int:
-	var n := 0
-
-	for c in checkpoints:
-		if d >= c:
-			n += 1
-
-	return n
-
-
 ## The checkpoint a truck that has reached [param stage] is put back on: the start for 0.
 func checkpoint_distance(stage: int) -> float:
 	if stage <= 0 or checkpoints.is_empty():

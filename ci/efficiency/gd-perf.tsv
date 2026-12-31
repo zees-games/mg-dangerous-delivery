@@ -316,8 +316,6 @@ game/dd_map_doc.gd::fallback::untyped_array	1
 game/dd_map_doc.gd::normalise::alloc	7
 game/dd_map_doc.gd::normalise::string_build	10
 game/dd_map_doc.gd::normalise::untyped_array	6
-game/dd_module.gd::_bot_name::alloc	1
-game/dd_module.gd::_bot_name::untyped_array	1
 game/dd_module.gd::_cmd_give::string_build	2
 game/dd_module.gd::_cmd_mountain::alloc	1
 game/dd_module.gd::_cmd_mountain::string_build	2
@@ -540,8 +538,6 @@ game/net/dd_events.gd::ask_name::string_build	1
 game/net/dd_events.gd::kind_name::string_build	1
 game/net/dd_events.gd::read_json::alloc	1
 game/net/dd_events.gd::read_json::untyped_array	1
-game/net/dd_events.gd::read_walk::alloc	2
-game/net/dd_events.gd::read_walk::untyped_array	1
 game/net/dd_net_bridge.gd::_admit::alloc	4
 game/net/dd_net_bridge.gd::_admit::untyped_array	1
 game/net/dd_net_bridge.gd::_apply_body::untyped_array	1
@@ -609,13 +605,5 @@ game/net/dd_net_bridge.gd::trip_view_of::string_build	2
 game/net/dd_net_bridge.gd::trip_view_of::untyped_array	1
 game/net/dd_net_bridge.gd::trip_view_of::untyped_var	1
 game/net/dd_net_bridge_base.gd::<members>::untyped_array	13
-game/net/dd_net_bridge_trailer.gd::_apply_trailer_state::alloc	1
-game/net/dd_net_bridge_trailer.gd::_apply_trailer_state::untyped_array	1
-game/net/dd_net_bridge_trailer.gd::_make_mirror_trailer::untyped_array	1
-game/net/dd_net_bridge_trailer.gd::_trailer_state::alloc	1
-game/net/dd_net_bridge_trailer.gd::_trailer_state::untyped_array	1
-game/net/dd_net_bridge_trailer.gd::_vec3_map::alloc	1
-game/net/dd_net_bridge_trailer.gd::_vec3_map::string_build	1
-game/net/dd_net_bridge_trailer.gd::_vec3_map::untyped_array	1
 game/net/dd_net_link.gd::attached_to::untyped_var	1
 game/net/dd_request.gd::_validate::string_build	1

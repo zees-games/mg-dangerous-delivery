@@ -28,9 +28,6 @@ const DdLoadScreen := preload("dd_load_screen.gd")
 ## How far from a rockfall its shake reaches nothing, in metres. The sound carries to 120 m
 ## (the boulder signal's own test); the jolt is felt nearer.
 const ROCK_SHAKE_FALLOFF := 70.0
-## How often one truck's hub throws a burst of sparks, ms.
-const SPARK_EVERY_MS := 90
-var _spark_at: Dictionary = {}
 
 ## Who this player is in [member game].
 ## Plays in process with no server, whatever linked this shell; the suites set it.
@@ -209,17 +206,7 @@ func _build_weather() -> void:
 
 ## Mist behind the driver's own tyres on a wet road (gs-vehicle's [code]GSVehicleSpray[/code]).
 func _spray(me: DdGame.Driver, weather: Dictionary) -> void:
-	if me == null or me.truck == null or not is_instance_valid(me.truck):
-		return
-	var truck := me.truck as DdTruck
-	var mist := truck.get_node_or_null("Spray") as CPUParticles3D
-	if mist == null:
-		mist = (load("res://addons/gs_vehicle/runtime/gs_vehicle_spray.gd") as GDScript).new()
-		mist.name = "Spray"
-		truck.add_child(mist)
-		mist.position = Vector3(0.0, 0.25, 2.4)
-	mist.set("wet", int(weather.get("sky", DdWeather.CLEAR)) == DdWeather.RAIN)
-	mist.call("drive", truck.forward_speed())
+	GSSimDeliveryTick.spray(me, weather)
 
 
 ## The driver of a truck that exploded, thrown clear and left to tumble down the mountain.
