@@ -9,6 +9,7 @@ const _SELF := preload("dd_paths.gd")
 static func root() -> String: return GSGamePaths.root_of(_SELF)
 
 
+# hot-script: rules runs when maps are listed, built, baked or loaded. Per-tick work here: WRITE IT IN RUST.
 static func rebase(path: String) -> String: return GSGamePaths.rebase_onto(path, root())
 
 
