@@ -740,7 +740,7 @@ func _ambient_audio_follows_the_map() -> void:
 	add_child(audio)
 	var made := audio.setup()
 	_check(made.ok and audio.ambient != null and audio.ambient.manager == audio.manager,
-		"the client's audio builds a director on its manager", str(made.message if not made.ok else ""))
+		"the client's audio builds a director on its manager", str(made.error.message if not made.ok else ""))
 	var mixer := audio.manager.mixer
 	mixer.sfx = 0.5
 	mixer.ambience = 0.8
