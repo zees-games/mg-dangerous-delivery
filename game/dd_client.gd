@@ -295,7 +295,7 @@ func _build_netcode() -> GSResult:
 	_wire_bridge()
 
 	if link.has_method("ping_ms"):
-		bridge.rtt_source = func() -> float: return float(maxi(0, int(link.call("ping_ms"))))
+		bridge.rtt_source = GSSimStatic.of(&"GSSimLinkRtt", &"heartbeat").bind(link)
 
 	# READY once the scene exists, never before: what the server sent in between would land on
 	# a node that does not exist yet.
