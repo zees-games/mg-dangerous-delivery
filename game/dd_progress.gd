@@ -196,8 +196,8 @@ func setup(world: DdGame, directory: String, report: bool) -> GSResult:
 		{"stat": String(DISTANCE), "weight": 0.2},
 		{"stat": String(FALLS), "weight": -0.1},
 	]
-	rank.record_fn = func(who: Variant, stat: StringName, value: float) -> void: _file_rank(StringName(str(who)), stat, value)
-	rank.key_fn = func(who: Variant) -> StringName: return _stats_key(StringName(str(who)))
+	rank.record_fn = func(who: Variant, stat: StringName, value: float) -> void: _file_rank(StringName(str(who)), stat, value)  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
+	rank.key_fn = func(who: Variant) -> StringName: return _stats_key(StringName(str(who)))  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 
 	game.delivered.connect(_on_delivered)
 	game.fell.connect(func(key: StringName, why: String) -> void:

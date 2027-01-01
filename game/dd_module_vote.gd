@@ -43,7 +43,7 @@ func _wire_vote_callbacks(world: DdGame) -> void:
 	vote.in_rotation_fn = func(id: StringName) -> bool: return world.in_rotation(id)
 	vote.rotation_order_fn = func() -> Array:
 		return world.rotation_mountains().map(func(m: Dictionary) -> StringName: return StringName(str(m["id"])))
-	vote.maps_fn = func() -> Array:
+	vote.maps_fn = func() -> Array:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 		var out: Array = []
 
 		# The game's own only (the Workshop's come from the source's own follow), and only those in maps.yml's active rotation.
@@ -62,10 +62,10 @@ func _wire_vote_callbacks(world: DdGame) -> void:
 			var _said: Variant = chat.call("announce", line, DdServices.CH_ALL)
 		elif server != null:
 			server.broadcast_message(line)
-	vote.is_admin_fn = func(voter: StringName) -> bool:
+	vote.is_admin_fn = func(voter: StringName) -> bool:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 		var session: GSClientSession = server.session_by_userid(String(voter).to_int()) if server != null else null
 		return session != null and session.has_permission(GSAdminFlags.CHANGEMAP)
-	vote.busy_fn = func() -> bool:
+	vote.busy_fn = func() -> bool:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 		return server != null and server.votes != null and server.votes.is_active()
 	vote.ballot_fn = func(state: Dictionary) -> void:
 		if server == null:
@@ -77,7 +77,7 @@ func _wire_vote_callbacks(world: DdGame) -> void:
 			server.send_notice(session, GSNotice.make(
 				&"", "", float(state.get("seconds", -1.0)), MOUNTAIN_BALLOT_TOPIC, data
 			))
-	vote.people_fn = func(voter: StringName) -> Dictionary:
+	vote.people_fn = func(voter: StringName) -> Dictionary:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 		var session: GSClientSession = server.session_by_userid(String(voter).to_int()) if server != null else null
 
 		if session == null:

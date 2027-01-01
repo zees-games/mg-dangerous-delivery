@@ -295,7 +295,7 @@ func act(key: StringName, args: Dictionary) -> GSResult:
 
 
 @warning_ignore("native_method_override")
-func ask_ready() -> void:
+func ask_ready() -> void:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	call(&"_ask", DdEvents.Ask.READY, {})
 
 

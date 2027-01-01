@@ -48,7 +48,7 @@ func _configure_director(d: GSVoteDirector) -> void:
 	if "round_in_progress_fn" in d:
 		d.set(&"round_in_progress_fn", _round_playing)
 
-	d.busy_fn = func() -> bool:
+	d.busy_fn = func() -> bool:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 		return busy_fn.is_valid() and bool(busy_fn.call())
 
 

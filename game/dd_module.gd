@@ -66,7 +66,7 @@ func _make_bridge() -> Node:
 	var bridge_node := DdNetBridge.new()
 	# Money is kept under the account, so it survives a reconnect; a guest's account is their
 	# device. The session would be a fresh wallet every time somebody pressed reconnect.
-	bridge_node.key_fn = func(_peer_id: int, session_id: int) -> StringName:
+	bridge_node.key_fn = func(_peer_id: int, session_id: int) -> StringName:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 		var session: GSClientSession = server.session_by_userid(session_id) if server != null else null
 		var uid: String = session.uid() if session != null else ""
 		var key := StringName("uid:%s" % uid) if uid != "" else &""
@@ -280,7 +280,7 @@ func _bind_config(world: DdGame) -> GSResult:
 	workbench.lazy_panel = true
 	workbench.dedicated = DisplayServer.get_name() == "headless"
 	workbench.listen_host_fn = func() -> bool: return DisplayServer.get_name() != "headless"
-	workbench.permit_fn = func(actor: Variant, flag: String) -> bool:
+	workbench.permit_fn = func(actor: Variant, flag: String) -> bool:  # hot-script: hook callback for events, setup or a script override, not on a traced tick path. Per-tick work here: WRITE IT IN RUST.
 		return server != null and server.admins != null and actor is String \
 			and bool(server.admins.uid_has_permission(actor, flag))
 	for set: GSProfileSet in binder.profile_sets():
