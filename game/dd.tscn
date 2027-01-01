@@ -2,6 +2,6 @@
 
 [ext_resource type="Script" path="res://game/dd_client.gd" id="1"]
 
-[node name="DangerousDelivery" type="Node3D"]
+[node name="DangerousDelivery" type="GSSimDeliveryClientNode"]
 script = ExtResource("1")
 staged_load = true
