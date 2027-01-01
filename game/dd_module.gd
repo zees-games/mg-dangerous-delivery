@@ -138,7 +138,7 @@ func _game_load() -> GSResult:
 
 	# gs-game's "still loading": a driver behind their cover loses no load and counts no fall
 	# (DdGame.harm_gate), resolved to a peer through the bridge.
-	world.harm_gate = GSSimDamageGates.driver_seat_harmed.bind(self)
+	world.harm_gate = GSSimStatic.of(&"GSSimDamageGates", &"driver_seat_harmed").bind(self)
 
 	_bind_commands(world)
 
