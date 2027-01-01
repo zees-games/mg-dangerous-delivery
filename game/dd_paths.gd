@@ -5,6 +5,7 @@ extends RefCounted
 const _SELF := preload("dd_paths.gd")
 
 
+# hot-script: rules runs once at load or setup: paths. Per-tick work here: WRITE IT IN RUST.
 static func root() -> String: return GSGamePaths.root_of(_SELF)
 
 

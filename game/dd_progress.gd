@@ -256,6 +256,7 @@ func note_session(key: StringName, session: GSClientSession) -> void:
 	_stats_keys[key] = [stats_feed.key_for(session), session.userid]
 
 
+# hot-script: rules runs on an event: delivery, fall, join stats. Per-tick work here: WRITE IT IN RUST.
 func _stats_key(key: StringName) -> StringName:
 	return _stats_keys[key][0] if _stats_keys.has(key) else key
 
@@ -319,5 +320,6 @@ func leave(key: StringName) -> void:
 		GSLog.warn(CHANNEL, "achievement progress could not be saved", {"player": String(key), "why": ended.error.message})
 
 
+# hot-script: rules runs on an event: delivery, fall, join stats. Per-tick work here: WRITE IT IN RUST.
 func session_values(key: StringName) -> GSStatsValues:
 	return stats.session_values(_stats_key(key)) if stats != null else GSStatsValues.new()

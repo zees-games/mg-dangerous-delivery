@@ -22,7 +22,7 @@ static func at(seed_value: int, zone_id: String, zone: Dictionary, tick: int, ti
 ## A number in [0, 1) from [param text], well mixed.
 ## Not `hash()`: Godot's djb2 differs only in the low bits for strings that differ in their last character, so a zone was snowy every time or never.
 ## MD5 is the same on every platform.
-static func unit(text: String) -> float:
+static func unit(text: String) -> float:  # hot-script: rules runs once at load or setup: load/event rolls. Per-tick work here: WRITE IT IN RUST.
 	return float(text.md5_text().substr(0, 8).hex_to_int()) / 4294967296.0
 
 
