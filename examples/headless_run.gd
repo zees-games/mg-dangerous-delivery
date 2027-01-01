@@ -998,6 +998,20 @@ func _test_the_lot_makes_room() -> void:
 	_finished_section()
 
 
+## What a load at a speed puts on a deck, written out here to check gs-sim's (gs-sim-vehicle haul.rs) against.
+func _deck_strain(mass: float, speed: float) -> float:
+	return mass / (mass + 8000.0) * (1.0 + pow(speed / 7.0, 2.0))
+
+
+## A second and more of a load crossing the middle of [param road]'s first deck, through the route's own GSSimBridgeDecks.
+func _drive_deck(road: DdRoute, mass: float, speed: float) -> void:
+	var entry: Dictionary = road.bridges[0]
+	var middle: Vector3 = (road.points[int(entry["a"])] + road.points[int(entry["b"])]) * 0.5
+	for i in 80:
+		road.decks.call(&"bridge_report", middle, mass, speed)
+		road.decks.notification(NOTIFICATION_PHYSICS_PROCESS)
+
+
 ## A bridge's safe speed from a stand-in's side, and a deck that sags slowly and falls fast.
 func _bridges_bear_speed(world: DdGame) -> void:
 	var _high := world.set_mountain(&"high_country")
@@ -1016,17 +1030,13 @@ func _bridges_bear_speed(world: DdGame) -> void:
 	var cap := road_with.bridge_safe_speed(d_deck - 30.0, heavy_load, 70.0)
 	_check(cap < 10.0 and cap > 1.0 and road_with.bridge_safe_speed(d_deck - 200.0, heavy_load, 70.0) == INF and road_with.bridge_safe_speed(d_deck + 60.0, heavy_load, 70.0) == INF,
 		"a stand-in is told the speed a deck bears from 70 m before it until it is across", "%.1f m/s" % cap)
-	_check(road_with.bridges[0]["node"].strain(heavy_load, cap) < road_with.bridges[0]["node"].rating,
-		"and that speed does not bring the deck down", "%.2f" % road_with.bridges[0]["node"].strain(heavy_load, cap))
+	_check(_deck_strain(heavy_load, cap) < road_with.bridges[0]["node"].rating,
+		"and that speed does not bring the deck down", "%.2f" % _deck_strain(heavy_load, cap))
 	var rating: float = deck.rating
-	var slow: float = deck.strain(4000.0, 3.0)
-	var fast: float = deck.strain(4000.0, 16.0)
+	var slow: float = _deck_strain(4000.0, 3.0)
+	var fast: float = _deck_strain(4000.0, 16.0)
 	_check(slow < rating and fast > rating, "a light truck at a walk is under the rating and at 16 m/s over it", "%.2f, %.2f, rating %.2f" % [slow, fast, rating])
-	for i in 60:
-		deck.report(slow)
-		deck.step(1.0 / 60.0)
+	_drive_deck(road_with, 4000.0, 3.0)
 	_check(deck.is_standing() and deck.sag > 0.0, "a slow crossing sags the deck and it holds", "%.2f m" % deck.sag)
-	for i in 60:
-		deck.report(fast)
-		deck.step(1.0 / 60.0)
+	_drive_deck(road_with, 4000.0, 16.0)
 	_check(not deck.is_standing(), "a fast one brings it down")
