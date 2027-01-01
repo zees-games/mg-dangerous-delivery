@@ -323,7 +323,6 @@ game/dd_progress.gd::_begin::hot_gdscript	3
 game/dd_progress.gd::_file_rank::hot_gdscript	2
 game/dd_progress.gd::_open_session::hot_gdscript	6
 game/dd_progress.gd::_rule::hot_gdscript	8
-game/dd_progress.gd::_stats_key::hot_gdscript	1
 game/dd_progress.gd::boards::hot_gdscript	1
 game/dd_progress.gd::catalogue::hot_gdscript	14
 game/dd_progress.gd::leave::hot_gdscript	13
@@ -331,7 +330,6 @@ game/dd_progress.gd::note_session::hot_gdscript	2
 game/dd_progress.gd::publish_rank::hot_gdscript	3
 game/dd_progress.gd::record::hot_gdscript	7
 game/dd_progress.gd::schema::hot_gdscript	11
-game/dd_progress.gd::session_values::hot_gdscript	1
 game/dd_progress.gd::set_reporting::hot_gdscript	21
 game/dd_route.gd::_add_segment_meshes::hot_gdscript	14
 game/dd_route.gd::_camera_box::hot_gdscript	6
@@ -511,7 +509,6 @@ game/dd_walker.gd::view_yaw::hot_gdscript	1
 game/dd_weather.gd::at::hot_gdscript	1
 game/dd_weather.gd::forced_from::hot_gdscript	12
 game/dd_weather.gd::sky_name::hot_gdscript	1
-game/dd_weather.gd::unit::hot_gdscript	1
 game/net/dd_event.gd::_type_name::hot_gdscript	1
 game/net/dd_event.gd::fits::hot_gdscript	1
 game/net/dd_events.gd::ask_name::hot_gdscript	1
