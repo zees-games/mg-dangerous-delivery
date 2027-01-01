@@ -316,7 +316,7 @@ func _say_ready() -> void:
 	if workbench_remote != null:
 		workbench_remote.ask()
 	if bridge != null:
-		bridge.ask_ready()
+		bridge.call(&"ask_ready")
 
 
 func _act(action: String, args: Dictionary = {}) -> void:

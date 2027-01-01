@@ -296,7 +296,7 @@ func act(key: StringName, args: Dictionary) -> GSResult:
 
 @warning_ignore("native_method_override")
 func ask_ready() -> void:
-	_ask(DdEvents.Ask.READY, {})
+	call(&"_ask", DdEvents.Ask.READY, {})
 
 
 func ask_act(action: String, args: Dictionary = {}) -> void:
