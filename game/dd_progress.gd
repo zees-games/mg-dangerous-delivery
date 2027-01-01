@@ -293,6 +293,7 @@ func _file_rank(key: StringName, stat: StringName, value: float) -> void:
 		var _filed := stats.record(_stats_key(key), stat, value)
 
 
+# hot-script: rules runs once. Per-tick work here: WRITE IT IN RUST.
 func _begin(key: StringName) -> void:
 	var began: GSResult = await achievements.begin(String(key))
 

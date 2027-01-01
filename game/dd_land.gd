@@ -365,6 +365,7 @@ func _shape(lot_centre: Vector3, lot_size: Vector2) -> void:
 
 
 ## Smooth value noise in -0.5..0.5 from [DdWeather.unit], the same on every machine.
+# hot-script: rules builds the terrain once. Per-tick work here: WRITE IT IN RUST.
 func _noise(x: float, z: float, cell: float, salt: int) -> float:
 	var fx := x / cell
 	var fz := z / cell
@@ -384,6 +385,7 @@ func _noise(x: float, z: float, cell: float, salt: int) -> float:
 var _lattice_cache: Dictionary = {}
 
 
+# hot-script: rules builds the terrain once. Per-tick work here: WRITE IT IN RUST.
 func _lattice(ix: int, iz: int, salt: int) -> float:
 	var key := Vector3i(ix, iz, salt)
 
