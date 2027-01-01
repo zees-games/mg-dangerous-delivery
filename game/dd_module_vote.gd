@@ -5,7 +5,6 @@ extends GSGameModule
 const DdServices := preload("dd_services.gd")
 const DdGame := preload("dd_game.gd")
 const DdVote := preload("dd_vote.gd")
-const DdTrip := preload("dd_trip.gd")
 
 ## The drawn ballot's notice topic. The client shell draws one menu per topic.
 const MOUNTAIN_BALLOT_TOPIC := &"map_ballot"
@@ -22,7 +21,7 @@ func _build_vote(world: DdGame) -> void:
 	_wire_vote_callbacks(world)
 
 	# The haul is this game's round.
-	vote.round_in_progress_fn = _anyone_hauling
+	vote.round_in_progress_fn = GSSimStatic.of(&"GSSimVoteTick", &"hauling").bind(get_instance_id())
 
 	add_child(vote)
 	var made := vote.setup()
@@ -55,14 +54,7 @@ func _wire_vote_callbacks(world: DdGame) -> void:
 		return out
 	vote.apply_fn = func(id: StringName) -> GSResult:
 		return _change_mountain(id)
-	vote.voters_fn = func() -> Array:
-		var out: Array = []
-
-		if server != null:
-			for session in server.playing_sessions():
-				out.append(StringName(str(session.userid)))
-
-		return out
+	vote.voters_fn = GSSimStatic.of(&"GSSimVoteTick", &"seated_at").bind(get_instance_id(), "")
 	vote.announce_fn = func(line: String) -> void:
 		var chat: Object = services.get("chat") if services != null else null
 
@@ -141,12 +133,4 @@ func _change_mountain(id: StringName) -> GSResult:
 ## Whether a person is mid-haul: on a road and not yet delivered. Stand-ins never hold the
 ## mountain up.
 func _anyone_hauling() -> bool:
-	var world := game as DdGame
-
-	for key: StringName in world.drivers:
-		var driver := world.drivers[key] as DdGame.Driver
-
-		if not driver.is_bot and driver.on_road() and (driver.trip as DdTrip).state != DdTrip.State.DELIVERED:
-			return true
-
-	return false
+	return GSSimVoteTick.hauled(get_instance_id())

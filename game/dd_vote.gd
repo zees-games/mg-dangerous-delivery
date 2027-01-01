@@ -46,11 +46,16 @@ func _configure_director(d: GSVoteDirector) -> void:
 	# Set by name, only where it exists: a pack on a shell with gs-vote older than API 3 has no `round_in_progress_fn`, and naming it fails the parse.
 	# There, note_road_clear still releases the change one tick later.
 	if "round_in_progress_fn" in d:
-		d.set(&"round_in_progress_fn", func() -> bool:
-			return not round_in_progress_fn.is_valid() or bool(round_in_progress_fn.call()))
+		d.set(&"round_in_progress_fn", _round_playing)
 
 	d.busy_fn = func() -> bool:
 		return busy_fn.is_valid() and bool(busy_fn.call())
+
+
+## Whether a round is being played, as the host's [member round_in_progress_fn] says; true without one. gs-sim reads that
+## field itself and asks this only of a class that overrides it.
+func _round_playing() -> bool:
+	return not round_in_progress_fn.is_valid() or bool(round_in_progress_fn.call())
 
 
 ## What a game with no rounds wants from gs-vote by default. Every line is a default an
