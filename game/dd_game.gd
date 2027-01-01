@@ -600,7 +600,7 @@ func _make_truck(driver: Driver, truck_id: StringName, load_def: Dictionary, wit
 	if truck.breakage != null:
 		var key := driver.key
 		truck.breakage.debris = debris()
-		truck.breakage.harm_gate = func() -> bool: return can_be_harmed(key)
+		truck.breakage.harm_gate = GSSimDamageGates.driver_harmed.bind(self, key)
 		_wire_damage(truck, truck.damaged, _on_truck_damaged.bind(key), key)
 	var trailer_spec: Variant = trucks.get_truck(truck_id).get("trailer")
 
@@ -621,7 +621,7 @@ func _make_truck(driver: Driver, truck_id: StringName, load_def: Dictionary, wit
 		if trailer.breakage != null:
 			var key := driver.key
 			trailer.breakage.debris = debris()
-			trailer.breakage.harm_gate = func() -> bool: return can_be_harmed(key)
+			trailer.breakage.harm_gate = GSSimDamageGates.driver_harmed.bind(self, key)
 			_wire_damage(trailer, trailer.damaged, _on_trailer_damaged.bind(key), key)
 
 	truck_made.emit(driver.key)

@@ -138,12 +138,7 @@ func _game_load() -> GSResult:
 
 	# gs-game's "still loading": a driver behind their cover loses no load and counts no fall
 	# (DdGame.harm_gate), resolved to a peer through the bridge.
-	world.harm_gate = func(driver_key: StringName) -> bool:
-		if bridge == null:
-			return true
-
-		var peer := int((bridge as DdNetBridge).peer_of(driver_key))
-		return peer <= 0 or can_peer_be_harmed(peer)
+	world.harm_gate = GSSimDamageGates.driver_seat_harmed.bind(self)
 
 	_bind_commands(world)
 
